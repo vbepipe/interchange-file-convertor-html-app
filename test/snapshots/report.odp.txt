@@ -1,0 +1,67 @@
+odp
+title: Harbour ferry service review
+author: Mara Lindqvist
+created: 2026-12-28T07:40:56
+heading 1: Harbour ferry service review
+paragraph (center): [color=#8b8b8b: Mara Lindqvist]
+new page
+heading 2: Harbour ferry service review
+paragraph: Passenger numbers rose [b: 18%] this year, and [i: two routes] now run at capacity on weekday mornings. See the [link=https://example.org/timetable: timetable page]  for the current schedule, or jump to [link=#Harbour ferry service review (2): Costs].
+paragraph: [b: What changed]
+paragraph: The council added a third vessel in March[sup link=#Notes: 1]. Crews asked for [s: six] [b: four] things:
+paragraph: Longer turnaround at [i: Pier 4]
+paragraph: A second gangway
+paragraph: Portable, under 90 kg
+paragraph: Stored on board
+paragraph: Rust-proof fittings
+paragraph: Clearer signs
+paragraph: [code: radio check] at 06:00
+paragraph: [b: Order of work]
+numbered list from 1
+  item
+    paragraph: Survey the pier
+  item
+    paragraph: Order parts
+    numbered list from 1
+      item
+        paragraph: Gangway
+      item
+        paragraph: Fenders
+  item
+    paragraph: Install and test
+paragraph: ☒ Survey booked
+paragraph: ☐ Parts ordered
+paragraph: [b: Costs by route]
+table, 1 heading row
+  row
+    cell: Route
+    cell (right): Trips
+    cell (right): Cost per trip
+    cell (right): Total
+  row
+    cell: North loop
+    cell (right): 1,204
+    cell (right): $85.50
+    cell (right): $102,942.00
+  row
+    cell: Airport
+    cell (right): 960
+    cell (right): $112.00
+    cell (right): $107,520.00
+  row
+    cell: Island express
+    cell (right): 310
+    cell (right): $240.25
+    cell (right): $74,477.50
+new page
+heading 2: Slide 3
+paragraph: Fuel is the largest single cost.
+paragraph: It is also the least predictable.
+paragraph: [picture image/png 539x303 "chart.png"]
+paragraph (center): Trips per quarter
+new page
+heading 2: Slide 4
+paragraph: Water is H[sub: 2]O and area is m[sup: 2]. Prices such as $5 and $10 stay as text. Accents: café, naïve, Zürich, Łódź, Ελλάδα, Москва. Symbols: → ≤ ≥ ✓ ☐ “quotes” – dash — dash…
+new page
+heading 2: Notes
+paragraph: 1. The [i: Solvei], delivered 12 March.

@@ -1,0 +1,71 @@
+pptx
+title: Harbour ferry service review
+author: Mara Lindqvist
+created: 2026-12-28T07:40:56Z
+heading 1: Harbour ferry service review
+paragraph: Mara Lindqvist
+new page
+heading 2: Harbour ferry service review
+table, 1 heading row
+  row
+    cell: Route
+    cell: Trips
+    cell: Cost per trip
+    cell: Total
+  row
+    cell: North loop
+    cell: 1,204
+    cell: $85.50
+    cell: $102,942.00
+  row
+    cell: Airport
+    cell: 960
+    cell: $112.00
+    cell: $107,520.00
+  row
+    cell: Island express
+    cell: 310
+    cell: $240.25
+    cell: $74,477.50
+paragraph: Passenger numbers rose [b: 18%] this year, and [i: two routes] now run at capacity on weekday mornings. See the [link=https://example.org/timetable: timetable page] for the current schedule, or jump to Costs.
+paragraph: [b: What changed]
+paragraph: The council added a third vessel in March[sup: 1]. Crews asked for [s: six] [b: four] things:
+paragraph: Longer turnaround at [i: Pier 4]
+paragraph: A second gangway
+paragraph: Portable, under 90 kg
+paragraph: Stored on board
+paragraph: Rust-proof fittings
+paragraph: Clearer signs
+paragraph: [code: radio check] at 06:00
+paragraph: [b: Order of work]
+numbered list from 1
+  item
+    paragraph: Survey the pier
+  item
+    paragraph: Order parts
+    numbered list from 1
+      item
+        paragraph: Gangway
+      item
+        paragraph: Fenders
+  item
+    paragraph: Install and test
+paragraph: ☒ Survey booked
+paragraph: ☐ Parts ordered
+paragraph: [b: Costs by route]
+new page
+heading 2: Slide 3
+paragraph: Fuel is the largest single cost.
+paragraph: It is also the least predictable.
+paragraph: [b: Method]
+paragraph: Average load is [formula: L=\frac{\sum_{i=1}^{n} p_{i}}{n\cdot c}] where [formula: c] is capacity:
+paragraph: [formula: E=\int_{0}^{T} P\left(t\right) dt\approx \sum_{k=1}^{N} P_{k} \Delta t]
+paragraph: [b code: def][code:  load(passengers, capacity):][line break][i code: # share of seats filled][line break][b code: return] [code: sum(passengers) / (len(passengers) * capacity)]
+paragraph: [picture image/png 539x303 "chart.png"]
+paragraph (center): Trips per quarter
+new page
+heading 2: Slide 4
+paragraph: Water is H[sub: 2]O and area is m[sup: 2]. Prices such as $5 and $10 stay as text. Accents: café, naïve, Zürich, Łódź, Ελλάδα, Москва. Symbols: → ≤ ≥ ✓ ☐ “quotes” – dash — dash…
+new page
+heading 2: Notes
+paragraph: 1. The [i: Solvei], delivered 12 March.

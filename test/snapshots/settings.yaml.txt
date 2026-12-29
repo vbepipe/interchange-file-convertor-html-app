@@ -1,0 +1,19 @@
+yaml
+data:
+  server:
+    host: "localhost"
+    port: 8080
+    tls: false
+  users: list
+    -
+      name: "ann"
+      roles: list
+        - "admin"
+        - "dev"
+    -
+      name: "bo"
+      roles: list
+        - "dev"
+  started: "2026-01-05"
+  empty: null
+  version: "1.10"

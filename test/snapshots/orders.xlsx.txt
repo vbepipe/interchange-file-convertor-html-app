@@ -1,0 +1,64 @@
+xlsx
+title: Orders 2026
+author: openpyxl
+created: 2026-12-28T08:19:23.000Z
+sheet "Orders", 8 rows, the first is a heading
+  row 1
+    1: "Order ID"
+    2: "Customer"
+    3: "Date"
+    4: "Qty"
+    5: "Unit price"
+    6: "Total"
+    7: "Paid"
+    8: "Share"
+  row 2
+    1: "00123"
+    2: "Åsa Nyström"
+    3: date 2026-01-05, format dd/mm/yyyy
+    4: 3
+    5: 19.99, format \$#,##0.00
+    6: 59.97, formula D2*E2, format \$#,##0.00
+    7: true
+    8: 0.125, format 0.0%
+  row 3
+    1: "00124"
+    2: "José \"Pepe\" García"
+    3: date 2026-02-14, format dd/mm/yyyy
+    4: 10
+    5: 5.5, format \$#,##0.00
+    6: 55, formula D3*E3, format \$#,##0.00
+    7: false
+    8: 0.5, format 0.0%
+  row 4
+    1: "00125"
+    2: "Li Wei, Ltd"
+    3: date 2026-03-01, format dd/mm/yyyy
+    4: 1
+    5: 1250, format \$#,##0.00
+    6: 1250, formula D4*E4, format \$#,##0.00
+    7: true
+    8: 0.375, format 0.0%
+  row 5
+  row 6
+    1: "Grand total"
+    6: 1364.97, formula SUM(F2:F4), format \$#,##0.00
+  row 7
+  row 8
+    8: 0.4, formula BaseRate*2
+  merged: [5,0,5,4]
+sheet "Rates & notes", 5 rows, the first is a heading
+  row 1
+    1: "Region"
+    2: "Rate"
+  row 2
+    1: "North"
+    2: 0.2
+  row 3
+    1: "South"
+    2: 0.4, formula C4*2
+  row 4
+    1: "When"
+    2: date 2026-05-06T14:30:00.000Z, format yyyy\-mm\-dd\ hh:mm
+  row 5
+    2: "9:15 AM", format h:mm\ AM/PM

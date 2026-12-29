@@ -1,0 +1,40 @@
+pdf
+title: Pier 4 visitor leaflet
+created: 2026-12-28
+heading 1: Visiting Pier 4
+paragraph: The pier is open every day from [b: 07:00] to 22:00. Ferries leave from the north side; the café and the [link=https://example.org/museum: boat museum] are on the south side.
+heading 2: Getting there
+numbered list from 1
+  item
+    paragraph: Take tram 6 to Harbour Square.
+  item
+    paragraph: Follow the blue line on the pavement.
+  item
+    paragraph: Use the gate beside the clock.
+heading 2: Opening hours
+table, 2 heading rows
+  row
+    cell (2 rows): Place
+    cell (2 columns): Hours
+  row
+    cell: Weekdays
+    cell: Weekends
+  row
+    cell: Ticket office
+    cell: 07:00–19:00
+    cell: 08:00–18:00
+  row
+    cell: Café
+    cell: 08:00–17:00
+    cell: 09:00–20:00
+  row
+    cell: Museum
+    cell: closed
+    cell: 10:00–17:00
+heading 2: Good to know
+list
+  item
+    paragraph: Dogs are welcome on a lead.
+  item
+    paragraph: There is a lift to the upper deck.
+paragraph (right): Questions? Ask at the ticket office.

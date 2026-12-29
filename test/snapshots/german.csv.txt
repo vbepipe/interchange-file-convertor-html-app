@@ -1,0 +1,18 @@
+csv
+sheet "german", 4 rows, the first is a heading
+  row 1
+    1: "Datum"
+    2: "Betrag"
+    3: "Kunde"
+  row 2
+    1: "31.12.2025"
+    2: "1.234,56"
+    3: "Müller"
+  row 3
+    1: "01.02.2026"
+    2: "99,00"
+    3: "Größe"
+  row 4
+    1: "15.03.2026"
+    2: "12.000,00"
+    3: "Weiß"

@@ -1,0 +1,52 @@
+ppt
+title: Harbour ferry service review
+heading 1: Harbour ferry service review
+paragraph: Mara Lindqvist
+paragraph: 2026-11-04
+new page
+heading 2: Harbour ferry service review
+paragraph: Passenger numbers rose 18% this year, and two routes now run at capacity on weekday mornings. See the timetable page for the current schedule, or jump to Costs.
+paragraph: What changed
+paragraph: The council added a third vessel in March1. Crews asked for six four things:
+paragraph: Longer turnaround at Pier 4
+paragraph: A second gangway
+paragraph: Portable, under 90 kg
+paragraph: Stored on board
+paragraph: Rust-proof fittings
+paragraph: Clearer signs
+paragraph: radio check at 06:00
+paragraph: Order of work
+paragraph: Survey the pier
+paragraph: Order parts
+paragraph: Gangway
+paragraph: Fenders
+paragraph: Install and test
+paragraph: ☒ Survey booked
+paragraph: ☐ Parts ordered
+paragraph: Costs by route
+paragraph: Route
+paragraph: Trips
+paragraph: Cost per trip
+paragraph: Total
+paragraph: North loop
+paragraph: 1,204
+paragraph: $85.50
+paragraph: $102,942.00
+paragraph: Airport
+paragraph: 960
+paragraph: $112.00
+paragraph: $107,520.00
+paragraph: Island express
+paragraph: 310
+paragraph: $240.25
+paragraph: $74,477.50
+new page
+heading 2: Trips per quarter
+paragraph: Fuel is the largest single cost.
+paragraph: It is also the least predictable.
+new page
+heading 2: Slide 4
+paragraph: Water is H2O and area is m2. Prices such as $5 and $10 stay as text. Accents: café, naïve, Zürich, Łódź, Ελλάδα, Москва. Symbols: → ≤ ≥ ✓ ☐ “quotes” – dash — dash…
+new page
+heading 2: Notes
+paragraph: 1. The Solvei, delivered 12 March.

@@ -1,0 +1,43 @@
+numbers
+sheet "Orders", 5 rows, the first is a heading
+  row 1
+    1: "Order ID"
+    2: "Customer"
+    3: "Date"
+    4: "Qty"
+    5: "Unit price"
+    6: "Paid"
+  row 2
+    1: "00123"
+    2: "Åsa Nyström"
+    3: date 2026-01-05, format m/d/yy
+    4: 3
+    5: 19.99
+    6: true
+  row 3
+    1: "00124"
+    2: "José \"Pepe\" García"
+    3: date 2026-02-14, format m/d/yy
+    4: 10
+    5: 5.5
+    6: false
+  row 4
+    1: "00125"
+    2: "Li Wei, Ltd"
+    3: date 2026-03-01, format m/d/yy
+    4: 1
+    5: 1250
+    6: true
+  row 5
+    1: "Total"
+    4: 14
+sheet "Rates", 3 rows, the first is a heading
+  row 1
+    1: "Region"
+    2: "Rate"
+  row 2
+    1: "North"
+    2: 0.25
+  row 3
+    1: "South"
+    2: 0.5

@@ -1,0 +1,22 @@
+eml
+title: Kajplats – måndag
+heading 1: Kajplats – måndag
+table
+  row
+    cell: [b: From]
+    cell: Åsa Nyström <asa@example.com>
+  row
+    cell: [b: To]
+    cell: Per <per@example.com>
+  row
+    cell: [b: Date]
+    cell: Mon, 2 Nov 2026 08:15:00 +0100
+paragraph: Hej [b: Per],
+paragraph: Vi börjar kl 9.
+list
+  item
+    paragraph: Ta med planen
+heading 2: Attachments
+list
+  item
+    paragraph: plan.pdf (9 B)

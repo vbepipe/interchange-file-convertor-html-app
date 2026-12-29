@@ -1,0 +1,57 @@
+pdf
+title: Harbour
+author: Harbour Lines
+created: 2026-12-28
+heading 1 (center): Harbour
+paragraph: Harbour Lines
+paragraph: 4 November 2026
+new page
+heading 1: Slide about current
+paragraph: Item1 passenger ferry island pier gangway wave.
+paragraph: Item2 ferry engine tide pier engine deck crew.
+paragraph (center): Item3 weather gangway tide gangway ferry morning ticket.
+paragraph: Item4 channel crew crew depth island winter.
+paragraph: Item5 gangway winter pier licence gangway weather anchor ticket bridge rope coast timetable signal.
+paragraph: Item6 season signal gangway harbourmaster cabin licence.
+paragraph: Item7 current tide harbourmaster cargo route coast engine beacon.
+paragraph: Item8 survey gangway cabin depth season.
+new page
+heading 1: Slide about coast
+paragraph: Item9 island tide pier channel season tide licence depth gangway season rope licence wave.
+paragraph: Item10 harbour rope cargo pier tide bridge crew signal passenger.
+paragraph (center): Item11 tide rope ticket wave island cabin channel engine timetable wave beacon.
+paragraph: Item12 tide cargo report harbour deck winter.
+paragraph: Item13 harbour engine timetable gangway beacon season harbourmaster current.
+paragraph: Item14 survey rope cabin beacon season gangway passenger passenger anchor passenger winter chart engine pier.
+paragraph: Item15 ferry harbour cargo pier timetable harbour cabin current cargo signal route timetable crew.
+paragraph: Item16 chart rope anchor tide pier route channel deck cargo harbour beacon.
+new page
+heading 1: Slide about chart
+paragraph (center): Item17 crew ticket harbour harbourmaster chart cabin season signal timetable.
+paragraph: Item18 timetable morning ticket harbourmaster weather current.
+paragraph: Item19 chart deck island island survey morning harbourmaster timetable harbour harbour channel signal season beacon rope coast.
+paragraph: Item20 beacon timetable morning morning winter winter weather wave deck.
+paragraph: Item21 wave route weather deck crew passenger licence winter wave engine weather.
+paragraph: Item22 island chart passenger passenger beacon.
+paragraph: Item23 cargo chart harbour current rope report current current anchor coast cargo ticket harbour island licence.
+paragraph: Item24 harbourmaster coast engine cabin deck.
+new page
+heading 1: Slide about passenger
+paragraph: Item25 signal channel signal gangway.
+paragraph: Item26 ticket deck tide survey wave report island harbourmaster.
+paragraph: Item27 crew cargo harbourmaster cabin bridge current bridge cargo crew weather crew tide.
+paragraph: Item28 harbourmaster ticket bridge pier gangway signal channel bridge harbourmaster gangway survey coast rope current.
+paragraph: Item29 current winter channel harbourmaster island harbourmaster signal harbourmaster cabin coast coast wave.
+paragraph: Item30 deck crew crew rope tide signal tide.
+paragraph: Item31 depth crew bridge coast weather timetable signal crew rope survey pier wave cargo report.
+paragraph: Item32 cargo engine harbourmaster route winter depth licence.
+new page
+heading 1: Slide about ferry
+paragraph: Item33 ticket engine harbour route weather harbourmaster tide chart bridge.
+paragraph: Item34 tide channel wave winter survey.
+paragraph: Item35 deck report beacon passenger ticket harbourmaster anchor route channel island.
+paragraph: Item36 engine tide coast weather island tide.
+paragraph: Item37 tide cabin rope route ticket coast channel.
+paragraph: Item38 ferry licence coast beacon signal winter.
+paragraph: Item39 weather ticket winter rope report channel island chart.
+paragraph: Item40 harbour licence ticket winter.

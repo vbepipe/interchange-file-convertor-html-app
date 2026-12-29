@@ -1,0 +1,10 @@
+jsonl
+data: list
+  -
+    t: 1
+    msg: "a"
+  -
+    t: 2
+    msg: "b"
+    x:
+      y: 3

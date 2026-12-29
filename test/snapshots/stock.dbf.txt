@@ -1,0 +1,14 @@
+dbf
+sheet "stock", 3 rows, the first is a heading
+  row 1
+    1: "NAME"
+    2: "QTY"
+    3: "PRICE"
+  row 2
+    1: "Fender"
+    2: 14
+    3: 2.5
+  row 3
+    1: "Rope"
+    2: 3
+    3: 19.99

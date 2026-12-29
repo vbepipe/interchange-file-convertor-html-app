@@ -1,0 +1,29 @@
+md
+title: World text test
+heading 1: World text test
+paragraph: English with [b: bold], [i: italic], [b i: both] and [code: code] 🚀 plus emoji 😀👍🏽 in the line.
+paragraph: 中文段落:这是一个用于测试换行的长句子,包含标点符号、数字123和英文words混排,确保每一行都能正确断开而不会超出页面边界。再写一些文字让它变成第二行。
+paragraph: 日本語の段落です。ひらがな、カタカナ、漢字が混ざった文章で、行末の禁則処理も確認します。「かぎ括弧」も使います。
+paragraph: 한국어 문단입니다. 띄어쓰기를 기준으로 줄바꿈이 되어야 합니다.
+paragraph: مرحبا بالعالم، هذه فقرة عربية لاختبار اتجاه النص من اليمين إلى اليسار مع أرقام 2026 وكلمات English داخل السطر حتى يلتف إلى سطر ثان.
+paragraph: שלום עולם, זו פסקה בעברית לבדיקת כיוון הטקסט.
+paragraph: हिन्दी में एक अनुच्छेद जो देवनागरी लिपि के संयुक्ताक्षरों की जाँच करता है।
+paragraph: ภาษาไทยไม่มีการเว้นวรรคระหว่างคำจึงต้องตัดคำให้ถูกต้องเมื่อขึ้นบรรทัดใหม่ในย่อหน้าที่ยาวกว่าความกว้างของหน้า
+table, 1 heading row
+  row
+    cell: Language
+    cell: Greeting
+    cell: Script
+  row
+    cell: Arabic
+    cell: السلام عليكم
+    cell: عربي
+  row
+    cell: Japanese
+    cell: こんにちは
+    cell: 仮名
+  row
+    cell: Emoji
+    cell: 🎉 party
+    cell: ✅ ❌ ⚠️
+paragraph: Tiếng Việt có dấu: Đường về nhà xa quá. Ελληνικά και Русский текст.

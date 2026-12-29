@@ -1,0 +1,17 @@
+tsv
+sheet "depths", 4 rows, the first is a heading
+  row 1
+    1: "pier"
+    2: "depth"
+    3: "note"
+  row 2
+    1: "1"
+    2: "4.5"
+    3: "wide, sheltered"
+  row 3
+    1: "2"
+    2: "3"
+  row 4
+    1: "4"
+    2: "6.25"
+    3: "night ferry"

@@ -1,0 +1,33 @@
+vcf
+sheet "Contacts", 3 rows, the first is a heading
+  row 1
+    1: "Name"
+    2: "First name"
+    3: "Last name"
+    4: "Company"
+    5: "Mobile"
+    6: "Email"
+    7: "Street"
+    8: "City"
+    9: "Postcode"
+    10: "Country"
+    11: "Birthday"
+    12: "Notes"
+  row 2
+    1: "Åsa Nyström"
+    2: "Åsa"
+    3: "Nyström"
+    4: "Harbour Lines, Ops"
+    5: "+46 70 174 06 05"
+    6: "asa@example.com"
+    7: "Kajen 4"
+    8: "Göteborg"
+    9: "411 03"
+    10: "Sweden"
+    11: "1985-03-12"
+    12: "Met at the\nboat show, 2025"
+  row 3
+    1: "Jürgen Müller"
+    2: "Jürgen"
+    3: "Müller"
+    5: "0151 555"

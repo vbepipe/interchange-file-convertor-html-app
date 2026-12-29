@@ -1,0 +1,18 @@
+xml
+data:
+  catalog:
+    book: list
+      -
+        @id: "b1"
+        @lang: "en"
+        title: "Sea & Sky"
+        price:
+          @currency: "USD"
+          #text: "12.50"
+        version: "1.10"
+      -
+        @id: "b2"
+        title: "Tide"
+        price:
+          @currency: "EUR"
+          #text: 9

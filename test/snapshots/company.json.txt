@@ -1,0 +1,39 @@
+json
+data:
+  company: "Harbour Lines"
+  founded: 1998
+  active: true
+  address:
+    city: "Bergen"
+    geo:
+      lat: 60.39
+      lon: 5.32
+  tags: list
+    - "ferry"
+    - "freight"
+  routes: list
+    -
+      id: 1
+      name: "North loop"
+      stops: list
+        - "A"
+        - "B"
+      crew: list
+        -
+          name: "Ida"
+          role: "captain"
+        -
+          name: "Per"
+          role: "mate"
+    -
+      id: 2
+      name: "Airport"
+      stops: list
+        - "A"
+        - "C"
+        - "D"
+      crew: list
+        -
+          name: "Una"
+          role: "captain"
+  note: null

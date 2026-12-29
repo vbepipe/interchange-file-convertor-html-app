@@ -1,0 +1,29 @@
+sqlite
+sheet "t", 3 rows, the first is a heading
+  row 1
+    1: "id"
+    2: "name"
+    3: "price"
+    4: "data"
+  row 2
+    1: 1
+    2: "Ann"
+    3: 2.5
+    4: "[2 bytes]"
+  row 3
+    1: 2
+    2: "Bø"
+sheet "p", 2 rows, the first is a heading
+  row 1
+    1: "k"
+    2: "v"
+  row 2
+    1: "big"
+    2: "9007199254740993"
+sheet "w", 3 rows, the first is a heading
+  row 1
+    1: "name"
+  row 2
+    1: "Ann"
+  row 3
+    1: "Bø"

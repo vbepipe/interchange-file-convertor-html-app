@@ -1,0 +1,8 @@
+ipynb
+title: Load study
+heading 1: Load study
+paragraph: Mean is [formula: \bar{x}].
+code python
+  | print('hi')
+code
+  | hi

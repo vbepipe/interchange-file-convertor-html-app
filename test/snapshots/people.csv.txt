@@ -1,0 +1,32 @@
+csv
+sheet "people", 4 rows, the first is a heading
+  row 1
+    1: "id"
+    2: "name"
+    3: "email"
+    4: "phone"
+    5: "joined"
+    6: "score"
+    7: "active"
+  row 2
+    1: "007"
+    2: "Smith, Ann"
+    3: "ann@example.com"
+    4: "+1 555 010 2233"
+    5: "2026-01-15"
+    6: "4.50"
+    7: "true"
+  row 3
+    1: "008"
+    2: "Bjørn Ås"
+    3: "bjorn@example.com"
+    4: "555-0102"
+    5: "2026-02-01"
+    6: "3.75"
+    7: "false"
+  row 4
+    1: "009"
+    2: "O\"Neil, Pat"
+    3: "pat@example.com"
+    5: "2026-03-20"
+    7: "true"

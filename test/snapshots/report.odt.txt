@@ -1,0 +1,82 @@
+odt
+title: Harbour ferry service review
+author: Mara Lindqvist
+created: 2026-12-28T07:40:55
+heading 1 title (center): Harbour ferry service review
+paragraph (center): Mara Lindqvist
+paragraph (center): 2026-11-04
+heading 1: Harbour ferry service review
+paragraph: Passenger numbers rose [b: 18%] this year, and [i: two routes] now run at capacity on weekday mornings. See the [link=https://example.org/timetable: timetable page] for the current schedule, or jump to [link=#costs-by-route: Costs].
+heading 2: What changed
+paragraph: The council added a third vessel in March[note n1]. Crews asked for [s: six] [b: four] things:
+list
+  item
+    paragraph: Longer turnaround at [i: Pier 4]
+  item
+    paragraph: A second gangway
+    list
+      item
+        paragraph: Portable, under 90 kg
+      item
+        paragraph: Stored on board
+        list
+          item
+            paragraph: Rust-proof fittings
+  item
+    paragraph: Clearer signs
+  item
+    paragraph: [code size=11: radio check] at 06:00
+heading 3: Order of work
+numbered list from 1
+  item
+    paragraph: Survey the pier
+  item
+    paragraph: Order parts
+    numbered list from 1
+      item
+        paragraph: Gangway
+      item
+        paragraph: Fenders
+  item
+    paragraph: Install and test
+list
+  item, ticked
+    paragraph: Survey booked
+  item, not ticked
+    paragraph: Parts ordered
+heading 2: Costs by route
+table, 1 heading row
+  row
+    cell: Route
+    cell (right): Trips
+    cell (right): Cost per trip
+    cell (right): Total
+  row
+    cell: North loop
+    cell (right): 1,204
+    cell (right): $85.50
+    cell (right): $102,942.00
+  row
+    cell: Airport
+    cell (right): 960
+    cell (right): $112.00
+    cell (right): $107,520.00
+  row
+    cell: Island express
+    cell (right): 310
+    cell (right): $240.25
+    cell (right): $74,477.50
+quotation
+  paragraph: Fuel is the largest single cost.
+  paragraph: It is also the least predictable.
+paragraph: [picture image/png 560x315 "Trips per quarter"]
+paragraph: [i: Trips per quarter]
+heading 2: Method
+paragraph: Average load is   where   is capacity:
+code
+  | def load(passengers, capacity):
+  |     # share of seats filled
+  |     return sum(passengers) / (len(passengers) * capacity)
+paragraph: Water is H[sub: 2]O and area is m[sup: 2]. Prices such as $5 and $10 stay as text. Accents: café, naïve, Zürich, Łódź, Ελλάδα, Москва. Symbols: → ≤ ≥ ✓ ☐ “quotes” – dash — dash…
+note n1
+  paragraph:   The [i: Solvei], delivered 12 March.

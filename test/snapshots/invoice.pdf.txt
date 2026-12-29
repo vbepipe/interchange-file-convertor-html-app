@@ -1,0 +1,58 @@
+pdf
+title: Invoice 2026-118
+author: Harbour Lines
+subject: unspecified
+created: 2000-01-01
+heading 1: Invoice
+table
+  row
+    cell: Date
+    cell: 2 November 2026
+  row
+    cell: Due
+    cell: 2 December 2026
+  row
+    cell: Customer
+    cell: North Pier Marina
+table, 1 heading row, aligned - right right right
+  row
+    cell: Item
+    cell (right): Quantity
+    cell (right): Unit price
+    cell (right): Amount
+  row
+    cell: Mooring line, 24 mm, 50 m
+    cell (right): 4
+    cell (right): 182.50
+    cell (right): 730.00
+  row
+    cell: Fender, cylindrical, 60 x 200 cm
+    cell (right): 6
+    cell (right): 249.00
+    cell (right): 1,494.00
+  row
+    cell: Shackle, galvanised, 16 mm
+    cell (right): 40
+    cell (right): 3.95
+    cell (right): 158.00
+  row
+    cell: Life jacket, adult
+    cell (right): 25
+    cell (right): 61.20
+    cell (right): 1,530.00
+  row
+    cell: Life jacket, child
+    cell (right): 10
+    cell (right): 44.80
+    cell (right): 448.00
+  row
+    cell: Deck paint, grey, 10 l
+    cell (right): 3
+    cell (right): 118.00
+    cell (right): 354.00
+  row
+    cell: [b: Total]
+    cell (right):
+    cell (right):
+    cell (right): [b: 4,714.00]
+paragraph: Please pay within thirty days and quote the invoice number.

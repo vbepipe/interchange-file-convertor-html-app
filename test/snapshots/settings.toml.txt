@@ -1,0 +1,12 @@
+toml
+data:
+  title: "Demo"
+  server:
+    host: "localhost"
+    port: 8080
+    started: "2026-01-05T10:00:00.000Z"
+  users: list
+    -
+      name: "ann"
+    -
+      name: "bo"

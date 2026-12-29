@@ -1,0 +1,27 @@
+ics
+sheet "Events", 3 rows, the first is a heading
+  row 1
+    1: "Title"
+    2: "Start"
+    3: "End"
+    4: "All day"
+    5: "Location"
+    6: "Guests"
+    7: "Repeats"
+    8: "Time zone"
+    9: "UID"
+  row 2
+    1: "Pier inspection"
+    2: date 2026-03-10T09:00:00.000Z, format yyyy-mm-dd hh:mm
+    3: date 2026-03-10T10:30:00.000Z, format yyyy-mm-dd hh:mm
+    5: "Pier 4, north side"
+    6: "Ida <ida@example.com>"
+    8: "Europe/Oslo"
+    9: "1"
+  row 3
+    1: "Holiday"
+    2: date 2026-05-01, format yyyy-mm-dd
+    3: date 2026-05-02, format yyyy-mm-dd
+    4: true
+    7: "FREQ=YEARLY"
+    9: "2"

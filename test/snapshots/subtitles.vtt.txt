@@ -1,0 +1,17 @@
+vtt
+sheet "Subtitles", 3 rows, the first is a heading
+  row 1
+    1: "No."
+    2: "Start"
+    3: "End"
+    4: "Text"
+  row 2
+    1: 1
+    2: "00:00:01.000"
+    3: "00:00:03.500"
+    4: "Welcome aboard."
+  row 3
+    1: 2
+    2: "00:00:04.000"
+    3: "00:00:06.250"
+    4: "Life jackets are\nunder the seats."

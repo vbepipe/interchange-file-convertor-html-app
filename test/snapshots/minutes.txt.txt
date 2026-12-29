@@ -1,0 +1,19 @@
+txt
+title: MEETING NOTES
+heading 1: MEETING NOTES
+paragraph: The harbour board met on Tuesday to review the winter timetable and the state of the northern pier. Attendance was good and the discussion ran for about two hours before the vote.
+paragraph: Actions:
+list
+  item
+    paragraph: Order new fenders
+  item
+    paragraph: Call the electrician
+    numbered list from 1
+      item
+        paragraph: Lights on pier 4
+      item
+        paragraph: Shore power
+code
+  | Item        Cost    Due
+  | Fenders     1200    March
+  | Lights       340    April

@@ -1,0 +1,27 @@
+msg
+title: Pier 4: new gangway
+heading 1: Pier 4: new gangway
+table
+  row
+    cell: [b: From]
+    cell: Ida Bergström <ida@example.com>
+  row
+    cell: [b: To]
+    cell: Per; Una
+  row
+    cell: [b: Cc]
+    cell: Harbour office
+  row
+    cell: [b: Date]
+    cell: Mon, 02 Nov 2026 07:15:00 GMT
+paragraph: The gangway arrives on [b: Monday].
+numbered list from 1
+  item
+    paragraph: Clear the pier
+  item
+    paragraph: Call the crane
+paragraph: Mått: 9 × 1,2 m
+heading 2: Attachments
+list
+  item
+    paragraph: drawing.txt (9 B)
