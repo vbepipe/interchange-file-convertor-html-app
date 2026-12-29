@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-version="{{VERSION}}">
+<head>
+<meta charset="utf-8">
+<script>
+// The page forbids itself every request to the network, so nothing in it can send a file anywhere.
+// Claude's artifact viewer has a stricter policy of its own and adds parts to the page, so there this one stays out.
+if (!window.claude) {
+  const policy = document.createElement('meta');
+  policy.httpEquiv = 'Content-Security-Policy';
+  policy.content =
+    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'none'; base-uri 'none'";
+  document.head.append(policy);
+}
+</script>
+<title>Interchange file converter</title>
+<meta name="claude:search" content="A file converter that runs inside the page and uploads nothing. Drop in a PDF, Word, Excel, Markdown, HTML, CSV, JSON, picture or scanned file, pick a format, check the preview and download the result, one file or many at once. It is drawn like a transit map, with one coloured line for each family of formats, and gives advice on every format. Also known as a document converter, PDF to Word, PDF to Markdown, image to text or OCR tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Convert between PDF, Word, Excel, Markdown, HTML, CSV, JSON, pictures and more. Files are read inside the page and never uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6'/%3E%3Cpath d='M0 10h9l14 12h9' stroke='%23ffb400' stroke-width='5' fill='none'/%3E%3Cpath d='M0 22h9l14-12h9' stroke='%234d8dff' stroke-width='5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fff' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<header class="sign">
+  <div class="wrap">
+    <a class="brand" href="#top" id="home">
+      <svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><path d="M0 7h12l20 18h16" stroke="#ffb400" stroke-width="7" fill="none"/><path d="M0 25h12L32 7h16" stroke="#4d8dff" stroke-width="7" fill="none"/><circle cx="22" cy="16" r="7.5" fill="#fff" stroke="#000" stroke-width="3.5"/></svg>
+      Interchange
+    </a>
+    <nav aria-label="Page">
+      <a href="#choosing">Which format?</a>
+      <a href="#formats">All formats</a>
+      <a href="#limits">Limits</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Before a file is chosen -->
+  <section id="start" aria-labelledby="start-title">
+    <svg id="lines" aria-hidden="true"></svg>
+    <div class="wrap">
+      <div class="intro">
+        <h1 id="start-title">Convert files, upload nothing</h1>
+        <p class="lead">Choose a file, pick a format, check the preview and download it. The work happens inside this page, so your files stay on your device.</p>
+        <p class="note err" id="old" hidden>This page cannot start in this browser. Open it in a current version of Chrome, Edge, Firefox or Safari.</p>
+        <noscript><p class="note err">This page needs JavaScript, which is turned off here. Open it in a browser such as Chrome, Edge, Firefox or Safari.</p></noscript>
+        <p class="row"><button class="go" id="choose" type="button">Choose files</button><button class="alt" id="paste" type="button">Paste text</button></p>
+        <p class="note" id="news" hidden></p>
+        <p class="soft"><span class="mouse">You can also drop files, a folder or a ZIP anywhere on this page.</span><span class="touch">You can also choose a ZIP, and every file in it opens.</span></p>
+        <div class="samples"><p>Nothing to hand? Open a sample:</p><p class="row" id="samples"></p></div>
+      </div>
+      <div class="plan">
+        <div class="map" id="map"></div>
+        <p class="soft key">Round stops can be opened and saved. Ticks can only be opened, and square stops only saved. Select a stop for advice on that format.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- With files -->
+  <section id="desk" hidden aria-labelledby="desk-title">
+    <h1 class="unseen" id="desk-title">Your conversion</h1>
+    <svg id="route" aria-hidden="true"></svg>
+    <div class="wrap">
+      <div class="leg from">
+        <h2><i class="st"></i>From</h2>
+        <div class="in">
+          <div id="files"></div>
+          <p class="row"><button class="alt" id="add" type="button">Add files</button><button class="link" id="clear" type="button">Start over</button></p>
+        </div>
+      </div>
+      <div class="leg to">
+        <h2><i class="st big"></i>Convert to</h2>
+        <div class="in" id="targets"></div>
+      </div>
+      <div class="leg out">
+        <h2 id="result-title"><i class="st"></i>Result</h2>
+        <div class="in">
+          <div id="head"></div>
+          <div id="expect"></div>
+          <form id="settings"></form>
+          <div id="preview"></div>
+        </div>
+      </div>
+    </div>
+    <div id="bar" hidden></div>
+  </section>
+
+  <section class="band blue" id="choosing" aria-labelledby="choosing-title">
+    <div class="wrap">
+      <h2 id="choosing-title">Which format should you choose?</h2>
+      <ul id="goals"></ul>
+    </div>
+  </section>
+
+  <section class="band" id="formats" aria-labelledby="formats-title">
+    <div class="wrap">
+      <div class="split">
+        <h2 id="formats-title">Every format, with its strengths and catches</h2>
+        <label class="find" for="find">Find a format <input id="find" type="search" autocomplete="off" placeholder="Such as docx or iPhone"></label>
+      </div>
+      <div id="table"></div>
+    </div>
+  </section>
+
+  <section class="band notice" id="limits" aria-labelledby="limits-title">
+    <div class="wrap">
+      <h2 id="limits-title">What to know before you rely on a result</h2>
+      <dl class="facts">
+        <div><dt>Your files</dt><dd>They are read and converted in the page itself. To see for yourself, disconnect from the internet and convert one. Pictures that a document only links to are not fetched either.</dd></div>
+        <div><dt>PDF to Word, Markdown or Excel</dt><dd>A PDF stores where each word sits, not paragraphs or tables. The page works those out again. Expect clean text you can edit rather than a copy of every page, and look over complicated tables.</dd></div>
+        <div><dt>Scans and photos</dt><dd>Words are read with OCR on your device. Clear print works well; handwriting does not. English is built in. For another language, drop its <code>.traineddata</code> file from the Tesseract project onto this page.</dd></div>
+        <div><dt>Word to PDF</dt><dd>The text is set again in a clean layout with built-in fonts. When the exact pages matter, such as a signed contract, use Save as PDF in Word itself.</dd></div>
+        <div><dt>Large files</dt><dd>A laptop handles PDFs of several hundred pages and tables of a few hundred thousand rows. A phone manages less. If a file is too big, convert some of its pages or one sheet at a time.</dd></div>
+        <div><dt>Locked files</dt><dd>A PDF with a password opens once you type the password here. Unlock Word and Excel files in Office first.</dd></div>
+        <div><dt>Left out on purpose</dt><dd>Video and audio need an engine of about 30 MB, so they are not here. Pages and Keynote files must first be exported from the Apple app.</dd></div>
+        <div><dt>For scripts</dt><dd>On this page, <code>await Interchange.convert(file, 'docx')</code> returns the converted file, so you can build your own tools on top.</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="sign">
+  <div class="wrap">
+    <p>Interchange {{VERSION}}. Built on open-source software.</p>
+    <details id="credits"><summary>Libraries and licences</summary><ul></ul><button class="alt" id="show-licences" type="button">Show the full licence texts</button><pre id="licences" hidden tabindex="0"></pre></details>
+  </div>
+</footer>
+
+<div id="drop" hidden><p>Drop to open</p></div>
+<p id="say" class="unseen" role="status" aria-live="polite"></p>
+<input id="picker" type="file" multiple hidden>
+
+<dialog id="about" aria-labelledby="about-title"></dialog>
+<dialog id="typing" aria-labelledby="typing-title">
+  <form method="dialog">
+    <h2 id="typing-title">Paste or type text</h2>
+    <p class="soft">Text, Markdown, HTML, CSV and JSON are recognised by themselves. Text copied from a web page, Word or Excel keeps its headings, lists and tables.</p>
+    <textarea id="typed" rows="10" aria-label="Text to convert" spellcheck="false"></textarea>
+    <p class="row"><button class="go" id="use-typed" type="button">Use this text</button><button class="alt" type="submit">Cancel</button></p>
+  </form>
+</dialog>
+
+{{JS}}
+<script>if (!document.documentElement.dataset.ready) document.getElementById('old').hidden = false;</script>
+
+<!-- The engines: compressed, as text, and only unpacked when a conversion needs them -->
+{{ENGINES}}
+<i hidden id="pk-end"></i>
+</body>
+</html>

@@ -1,0 +1,98 @@
+# Security and privacy
+
+What protects people and their files, how to check it, and where the protection ends. To report a weakness, see [SECURITY.md](../SECURITY.md).
+
+- [The promise](#the-promise)
+- [How it is enforced](#how-it-is-enforced)
+- [How to check it](#how-to-check-it)
+- [Files from strangers](#files-from-strangers)
+- [What the results contain](#what-the-results-contain)
+- [What is stored](#what-is-stored)
+- [Where the protection ends](#where-the-protection-ends)
+- [The supply chain](#the-supply-chain)
+- [Rules for changes](#rules-for-changes)
+
+## The promise
+
+**The files that people open, and everything read from them, stay on their device.** There is no server that could receive them, no account, no statistics, and no error reports.
+
+## How it is enforced
+
+The first script in the page sets a [content security policy](https://developer.mozilla.org/docs/Web/HTTP/Guides/CSP), before anything else runs. From then on, the browser itself refuses every request:
+
+```text
+default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:;
+style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'none'; base-uri 'none'
+```
+
+| Part                                    | Means                                                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `default-src 'none'`                    | Everything that is not allowed below is forbidden, such as requests, frames from elsewhere, video, and connections |
+| `script-src`                            | Only code that is in the page itself, or that the page made from its own contents (`blob:`). `eval` is forbidden   |
+| `worker-src blob:`                      | Background workers, also made from the page’s own contents. They inherit the policy                                |
+| `style-src`, `font-src`, `img-src`      | Only what is in the page or was made by it                                                                         |
+| `form-action 'none'`, `base-uri 'none'` | No form can be sent anywhere, and nothing can change where addresses lead                                          |
+
+So even a mistake in the program, or a malicious library, could not send a file through these channels.
+
+In Claude’s artifact viewer, the viewer’s own policy applies instead. It does not allow requests to other servers either.
+
+## How to check it
+
+- **Without any knowledge:** open the page, disconnect from the internet, convert something.
+- **In the browser:** press F12, choose “Network”, and convert something. On a website, the page itself is the only entry. Scripts and workers that the page makes from its own contents appear with addresses that begin with `blob:`; they never leave the browser.
+- **In the code:** the policy stands at the top of [`src/page.html`](../src/page.html).
+- **Automatically:** `test/privacy.test.mjs` starts a server and tries to reach it from the page in 17 ways, in three browsers. The same attempts are made from a page without the policy, to be sure that the test would notice them. Then it converts files and checks that the server heard nothing.
+- **Whether the page is what the source says:** `npm ci`, then `npm run build -- --check`. This builds everything anew and compares it with `dist/interchange.html`.
+
+## Files from strangers
+
+A converter opens files that nobody has checked. These measures keep a harmful one from doing harm:
+
+| Danger                                       | What the page does                                                                                                                                                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scripts in web pages, email and e-books      | HTML is parsed without being shown, so nothing in it runs. Only text, structure and pictures are taken out                                                                                                                          |
+| A preview that does something                | Previews of web pages are shown in a frame with `sandbox` and a policy of its own: no scripts, no requests                                                                                                                          |
+| Names and texts that contain markup          | Text enters the page only as text: `h` in `70-app.js` never takes markup. Formulas and slides in previews are markup that the page wrote itself, and `harmless` still takes event handlers and links out of it                      |
+| Links such as `javascript:…`                 | They are removed when a file is read                                                                                                                                                                                                |
+| Pictures that report who opens them          | Pictures on other servers are never loaded, neither in the preview nor for the result                                                                                                                                               |
+| Archives that unpack to enormous sizes       | Refused above 2 GB, before unpacking                                                                                                                                                                                                |
+| Files that keep a reader busy forever        | Heavy libraries run in workers, and “Stop” ends them, as does taking the file off the list. A PDF whose first pages take more than 30 seconds is given up. Absurd numbers, such as a cell that spans a million columns, are limited |
+| Macros                                       | Never read and never written                                                                                                                                                                                                        |
+| Weaknesses in a library that is written in C | PDF decoders, HEIC, SQLite and Tesseract run as WebAssembly, which cannot reach anything outside its own memory, and in a worker that may not connect                                                                               |
+
+## What the results contain
+
+- Results contain no scripts and no macros.
+- Links go where the source’s links went. Look at them before you click, as in any file.
+- **CSV:** Excel treats a text that starts with `=` as a formula. The converter does not change such texts, because they may be meant that way. For tables from strangers, choose Excel instead of CSV: there, text stays text.
+- **Hidden things that travel along:** title and author of a document, speaker notes (they can be switched off), and the camera details of a JPG photo that is placed in a document. Text marked as deleted, comments and hidden slides are left out, and hidden sheets too, except in other spreadsheet formats.
+- PDFs made from PDFs are set again. What was only covered with a black box in the source is readable text in the result, because it was readable in the source as well.
+
+## What is stored
+
+One entry in the browser’s local storage, `interchange.settings`, with preferences such as the page size. No file, no file name, no password. “Clear browsing data” removes it.
+
+Passwords for PDFs are kept in memory while the file is in the list.
+
+## Where the protection ends
+
+- **The policy covers requests, not navigation.** A person who clicks a link in the page leaves it, as everywhere. The page never opens an address by itself.
+- **WebRTC** is not covered by such policies in every browser. The page does not use it.
+- **Browser extensions** can read every page that the person allows them to read. A private window without extensions helps.
+- **Whoever changes the file can change the policy.** Get the page from a place you trust, or build it yourself.
+- **The device itself.** Downloads lie in the downloads folder like all others.
+
+## The supply chain
+
+- All libraries have exact versions, and `package-lock.json` holds a checksum for each. `npm ci` refuses anything else.
+- Only what `scripts/engines.mjs` names gets into the page. The tools for building and testing do not.
+- GitHub’s checks rebuild the page from the source on every change and compare it with the one in `dist`. Nobody can change the page without its source.
+- The workflows only use actions made by GitHub. They run with the right to read, except for the two that publish releases and the website.
+
+## Rules for changes
+
+- Never add an address to the policy, or anything that loads from elsewhere.
+- Never put text from a file into the page with `innerHTML`.
+- A new library must work without `eval` and without loading anything. The privacy tests show whether it does.
+- New messages must not contain more of a file than necessary, because people paste them into public issues.

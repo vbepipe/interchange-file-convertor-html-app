@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleDetection": "legacy",
+    "checkJs": false
+  },
+  "include": ["src/*.js", "src/engines", "scripts", "test/*.mjs"]
+}

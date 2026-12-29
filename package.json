@@ -1,0 +1,50 @@
+{
+  "name": "interchange",
+  "version": "1.0.0",
+  "description": "A file converter in one HTML page. It opens 45 formats, saves 32, and uploads nothing.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "docs": "node scripts/docs.mjs",
+    "format": "eslint --fix . && prettier --write .",
+    "lint": "eslint . && prettier --check . && markdownlint-cli2",
+    "check": "npm run lint && node scripts/build.mjs --check && node scripts/docs.mjs --check",
+    "test": "node --test --test-reporter=spec \"test/*.test.mjs\"",
+    "test:quick": "node --test --test-reporter=spec test/read.test.mjs test/fixes.test.mjs test/interface.test.mjs",
+    "test:write": "node --test --test-reporter=spec test/write.test.mjs",
+    "test:snapshots": "node test/read.test.mjs --update"
+  },
+  "dependencies": {
+    "@e965/xlsx": "0.20.3",
+    "fflate": "0.8.4",
+    "hyparquet": "1.35.3",
+    "hyparquet-compressors": "1.1.5",
+    "hyparquet-writer": "0.18.12",
+    "js-yaml": "5.6.1",
+    "libheif-js": "1.23.7",
+    "marked": "18.4.4",
+    "pdfjs-dist": "6.5.438",
+    "smol-toml": "1.9.1",
+    "sql.js": "1.17.0",
+    "temml": "0.14.1",
+    "tesseract.js-core": "7.0.0",
+    "utif2": "4.1.0"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "markdownlint-cli2": "0.25.0",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3"
+  },
+  "overrides": {
+    "katex": "^0.18.2"
+  }
+}
