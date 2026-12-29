@@ -1,0 +1,57 @@
+% Two columns, no tags, embedded Type 1 fonts: the hard case for a PDF reader.
+% Build:  pdflatex article.tex   (twice), then move article.pdf one folder up
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,fancyhdr}
+\usepackage[margin=2.2cm]{geometry}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{Notes on tides and timetables}\fancyhead[R]{Harbour papers}\fancyfoot[C]{\thepage}
+\title{Tides and timetables}
+\author{Harbour Lines research desk}
+\date{4 November 2026}
+\begin{document}
+\maketitle\thispagestyle{fancy}
+\begin{abstract}
+We ask how far a ferry timetable can follow the tide before passengers stop trusting it. A year of crossings suggests that a shift of twenty minutes goes unnoticed, while an hour does not.
+\end{abstract}
+\section{Introduction}
+A ferry that waits for water is a ferry that is late. Every operator on a tidal coast knows the trade between a deep channel and a regular timetable, but few have written down what it costs. This paper does so for three routes, using the crossings of one full year.\footnote{Crossings cancelled for wind are left out.}
+
+The question matters because the cheapest answer is not always dredging. Moving a departure by a quarter of an hour can save more fuel than a deeper channel would, and it can be tried next week.
+\subsection{What we measured}
+For each crossing we noted three things:
+\begin{itemize}
+\item the depth under the keel at the slowest point,
+\item the minutes lost against the timetable, and
+\item the number of passengers who missed a connection.
+\end{itemize}
+\section{Results}
+Table~\ref{t} shows the three routes. The airport route loses the least time, because its channel is dredged every spring. The island route loses the most, and nearly all of it falls within ninety minutes of low water.
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Route & Crossings & Minutes lost\\
+\midrule
+North loop & 1204 & 2.4\\
+Airport & 960 & 1.1\\
+Island express & 310 & 9.8\\
+\bottomrule
+\end{tabular}
+\caption{Average delay by route}\label{t}
+\end{table}
+
+The delay $d$ grows with the missing depth $h$ roughly as
+\begin{equation}
+d = 1.6\,h^{2} + 0.4
+\end{equation}
+so halving the shortfall removes three quarters of the delay. Passengers seem to notice the variation more than the average: the island route has the most complaints even in months when its mean delay is low.
+\section{Discussion}
+A timetable that moves with the tide is honest, but it is hard to remember. We therefore tried a middle way for the island route. Departures stay on the hour for most of the day and move by twenty minutes in the two hours around low water. Connections were held at the pier for the same time.
+
+After six weeks the missed connections had fallen by half and nobody had written to complain. Crews liked it as well, since they no longer had to choose between speed and safety in the narrow part of the channel.
+
+The approach has limits. It needs a tide table that passengers can understand, a pier with room for a waiting bus, and a second vessel on the days when spring tides leave the channel closed for longer than two hours.
+\section{Conclusion}
+Small, predictable changes are accepted; large or irregular ones are not. An operator who shifts departures by up to twenty minutes, says so in print, and holds the connections can save most of the delay at almost no cost.
+\end{document}

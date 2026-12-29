@@ -1,0 +1,13 @@
+# settings
+server:
+  host: localhost
+  port: 8080
+  tls: false
+users:
+  - name: ann
+    roles: [admin, dev]
+  - name: bo
+    roles: [dev]
+started: 2026-01-05
+empty: null
+version: "1.10"

@@ -1,0 +1,27 @@
+From: =?UTF-8?B?w4VzYSBOeXN0csO2bQ==?= <asa@example.com>
+To: Per <per@example.com>
+Subject: =?utf-8?Q?Kajplats_=E2=80=93_m=C3=A5ndag?=
+Date: Mon, 2 Nov 2026 08:15:00 +0100
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: multipart/alternative; boundary="b2"
+
+--b2
+Content-Type: text/plain; charset=utf-8
+
+plain body
+--b2
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Hej <b>Per</b>,</p><p>Vi b=C3=B6rjar kl 9.</p><ul><li>Ta med planen</li></ul>
+--b2--
+--b1
+Content-Type: application/pdf; name="plan.pdf"
+Content-Disposition: attachment; filename="plan.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQK
+--b1--

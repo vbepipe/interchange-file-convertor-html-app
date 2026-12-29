@@ -1,0 +1,4 @@
+id,name,email,phone,joined,score,active
+007,"Smith, Ann",ann@example.com,+1 555 010 2233,2026-01-15,4.50,true
+008,Bjørn Ås,bjorn@example.com,555-0102,2026-02-01,3.75,false
+009,"O""Neil, Pat",pat@example.com,,2026-03-20,,true

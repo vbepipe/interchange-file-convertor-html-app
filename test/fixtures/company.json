@@ -1,0 +1,52 @@
+{
+ "company": "Harbour Lines",
+ "founded": 1998,
+ "active": true,
+ "address": {
+  "city": "Bergen",
+  "geo": {
+   "lat": 60.39,
+   "lon": 5.32
+  }
+ },
+ "tags": [
+  "ferry",
+  "freight"
+ ],
+ "routes": [
+  {
+   "id": 1,
+   "name": "North loop",
+   "stops": [
+    "A",
+    "B"
+   ],
+   "crew": [
+    {
+     "name": "Ida",
+     "role": "captain"
+    },
+    {
+     "name": "Per",
+     "role": "mate"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Airport",
+   "stops": [
+    "A",
+    "C",
+    "D"
+   ],
+   "crew": [
+    {
+     "name": "Una",
+     "role": "captain"
+    }
+   ]
+  }
+ ],
+ "note": null
+}

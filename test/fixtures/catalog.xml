@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<catalog xmlns="urn:x"><!-- c --><book id="b1" lang="en"><title>Sea &amp; Sky</title><price currency="USD">12.50</price><version>1.10</version></book><book id="b2"><title>Tide</title><price currency="EUR">9</price></book></catalog>

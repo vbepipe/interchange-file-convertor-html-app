@@ -1,0 +1,9 @@
+# What test/verify.py uses to open converted files.
+epubcheck
+openpyxl
+Pillow
+pyarrow
+python-docx
+python-pptx
+PyYAML
+xlrd

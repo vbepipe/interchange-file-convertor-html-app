@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Mara Lindqvist" />
+  <meta name="dcterms.date" content="2026-11-04" />
+  <title>Harbour ferry service review</title>
+  <style>
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+background-color: #1a1a1a;
+border: none;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Harbour ferry service review</h1>
+<p class="author">Mara Lindqvist</p>
+<p class="date">2026-11-04</p>
+</header>
+<h1 id="harbour-ferry-service-review">Harbour ferry service review</h1>
+<p>Passenger numbers rose <strong>18%</strong> this year, and <em>two
+routes</em> now run at capacity on weekday mornings. See the <a href="https://example.org/timetable">timetable page</a> for the current
+schedule, or jump to <a href="#costs-by-route">Costs</a>.</p>
+<h2 id="what-changed">What changed</h2>
+<p>The council added a third vessel in March<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
+Crews asked for <del>six</del> <strong>four</strong> things:</p>
+<ul>
+<li>Longer turnaround at <em>Pier 4</em></li>
+<li>A second gangway
+<ul>
+<li>Portable, under 90 kg</li>
+<li>Stored on board
+<ul>
+<li>Rust-proof fittings</li>
+</ul></li>
+</ul></li>
+<li>Clearer signs</li>
+<li><code>radio check</code> at 06:00</li>
+</ul>
+<h3 id="order-of-work">Order of work</h3>
+<ol type="1">
+<li>Survey the pier</li>
+<li>Order parts
+<ol type="1">
+<li>Gangway</li>
+<li>Fenders</li>
+</ol></li>
+<li>Install and test</li>
+</ol>
+<ul class="task-list">
+<li><label><input type="checkbox" checked></input>Survey
+booked</label></li>
+<li><label><input type="checkbox"></input>Parts ordered</label></li>
+</ul>
+<h2 id="costs-by-route">Costs by route</h2>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Route</th>
+<th style="text-align: right;">Trips</th>
+<th style="text-align: right;">Cost per trip</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">North loop</td>
+<td style="text-align: right;">1,204</td>
+<td style="text-align: right;">$85.50</td>
+<td style="text-align: right;">$102,942.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Airport</td>
+<td style="text-align: right;">960</td>
+<td style="text-align: right;">$112.00</td>
+<td style="text-align: right;">$107,520.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Island express</td>
+<td style="text-align: right;">310</td>
+<td style="text-align: right;">$240.25</td>
+<td style="text-align: right;">$74,477.50</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Fuel is the largest single cost.</p>
+<p>It is also the least predictable.</p>
+</blockquote>
+<figure>
+<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAFoCAIAAABIUN0GAAAXxElEQVR4Xu3dfWyV5cH48ev8sOmLUnGMUoFURluErUlxBV/JUMj+2B7dFhGKAwNjzsmSBZPhXnAEHbQ6TNRFYmSuMYTNrI0YMzbcFhEQSdTjXhQGG7SovBXa4LDwtLW89Mns79dfn9a51p5y9eXz+YOYc+7e93VfV8yX65zTQ6K1tTUAABfW/7mwlwMA/kWAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGGBIOHny5JNPPjlz5szc3Nzs7Ozi4uLy8vLTp09/5M3X19ePGjUqkUjcc889XQ+oqKgoLi7OyMgYPXr04sWLjx8/PiRmMNUSra2tqT4nAP3O3XffvW7duk7DKioqevXVVy+++OJOj5eWlr7yyitHjx5dunTpY4891vHZ1atXr1ixouMjEydOTCaT2dnZ/e6e+zc7YIAh4bLLLluyZMnWrVtra2sbGho2bdo0ZsyY3bt3r1+/vtP9P//885s3b+7U3TaHDh1atWpVZmZmZWVlU1NTdXX1rFmz9u3bt2bNmiExiSklwABDwoMPPvjEE0/ceOONubm5w4cPv/nmmx955JEQwoEDBzre/z//+c8lS5Y88sgjn/nMZ7rOS1VVVUtLy/Lly+fOnZuRkZGfn19ZWZmVlbVhw4YhMYkpJcAAQ9Qll1wSQpg0aVLH+1+6dOlVV131rW996yMnJZlMhhBmz57d/uzIkSNnzJhx8ODBurq6ITqPn5QAAwxF586de+ihhyZMmDB//vz2+3/hhRd+97vf/eIXv/h3M3LkyJEQQkFBQccDCgsLQwiHDx8eivPYCxf14mcBGJDOnTu3cOHCXbt2bdu2LTMzs+0eGhoa7rrrrrVr144ZM+bf3VVjY2PahzoekJWVFcK/nhqQcxGPAAMMLU1NTfPmzdu5c+eWLVumTJnSfvPLli279tprb7/99o+ZjqysrDMf6tjgtvS2ZZju8xI0wBBSX19/0003vf7669u2bSspKWm/89ra2qeeeurZZ59N/D/Tpk0LIfzsZz9LJBLtn4geO3ZsCKG6urrjlO3fvz+EMG7cuCE0j6kgwABDRU1NzfXXX3/06NGXX365qKio421/8MEH3ZmFtipv3Lix/eATJ05s3749Ly8vJyenO2egnQADDAnJZPK6664LIbzyyittH5vqaPz48a3/W9sHnpcuXdra2tr+fVhz5sxJS0srLy+vqqpqbm6uqakpLS1tbGxcsGDBkJjElBJggCGhrKysvr6+urr6iiuuaH+dOZFIzJs3r/v3n5eXd9999zU1NZWWlmZmZhYUFGzZsqWgoODee+/t/kloI8AA9MDKlSvXrVtXVFSUnp4+atSoRYsW7dixY8SIET04BR/yXdAAEIEdMABEIMAAEIEAA0AEAgwAEQgwAEQgwAAQgX+MAWBgqL1y/MAYaOpc/o93UneyfscOGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAWYw2Lt3b1lZ2dSpUxOJxLhx47reUl1d3bJlyyZNmpSVlXX55Zd/8Ytf/OMf/9j1sIqKiuLi4oyMjNGjRy9evPj48eODYXaAfinR2traLwcG3XX27Nm0tLT2o8eOHXv48OGOP9zQ0FBcXPzOO+90OmNFRcXixYvbH1y9evWKFSs6HjNx4sRkMpmdnd3doUBfqr1yfF+evj+6/B+d/7cdTOyAGfASicTkyZOXL1+eTCbz8/O73s9zzz33zjvvXH311X/605+am5uPHTtWVlYWQnj00UfbDz506NCqVasyMzMrKyubmpqqq6tnzZq1b9++NWvWDPgJAvolAWbAGzZs2J49e9pegv7Im2lubg4hfPe73/385z+fnp4+evTo5cuX5+TkNDU1tR9fVVXV0tKyfPnyuXPnZmRk5OfnV1ZWZmVlbdiwYcBPENAvCTCD35e//OXMzMy1a9e++eabLS0t9fX1P/3pT+vq6mbPnt1+88lkMoTQ8ZGRI0fOmDHj4MGDdXV1g3+OgAtOgBn88vLyXnrppbS0tClTpqSnp+fk5Dz88MMrV65seyG6zZEjR0IIBQUFHaejsLAwhNDpHWWAlBBghoS///3vb7/9dvutvv/++3v27Dl16lT7I42NjWkf6jgdWVlZIfzrqSExR8CFJcAMfps2bfrGN76Rn5//xhtvNDY21tbWlpeXb9y48bbbbmu/+aysrDMf6jgdbeltyzBAagkwg9/TTz8dQvjlL39ZUlKSmZmZm5t77733zp49+6WXXjp06FDb/Y8dOzaEUF1d3XE69u/fH0L4yF8sBuglAWbwe++997reZNtvwLc/NW3atBDCxo0b2488ceLE9u3b8/LycnJyBv8cARecADP4FRcXhxAWLFjQ/nvADz/88HPPPZeZmdn2MasQwpw5c9LS0srLy6uqqpqbm2tqakpLSxsbGxcsWDD4JwiIwTdhMRhMnz59586dne6kpKTkjTfeCCG8++67JSUlJ06c6HRAeXn5j370o/YHH3jggfvvv7/jMQUFBclkcsSIEYNhjhj4fBPWIGMHzOB3xRVXvPXWW0uWLLnyyiszMjKGDx9+ww03PPPMMx3rG0JYuXLlunXrioqK0tPTR40atWjRoh07dqgv0EfsgAEGBjvgQcYOGAAiEGAAiECAASACAQaACAQYACIQYACI4KII14T/LbF+/lCbktaFvxpqtwx0YgcMABEIMABEIMAAEIEAA0AEAgwAEQgwAEQgwAAQgQADQAQCDAARCDDQJ/bu3VtWVjZ16tREIjFu3LhO1zh58mSii9zc3K5DqaioKC4uzsjIGD169OLFi48fP94nw4ULzldRAql39uzZz372s70/7+rVq1esWNF2nrq6uqeffnrnzp3JZDI7O7v3J4e47ICB1EskEpMnT16+fHkymczPz/93F1i6dGlrB8eOHet45KFDh1atWpWZmVlZWdnU1FRdXT1r1qx9+/atWbMm9SOGC84OGEi9YcOG7dmzp5fnraqqamlpWbVq1dy5c0MI+fn5lZWVeXl5GzZsWL16dS9PDtHZAQPRPP/886NHj87MzPzc5z73k5/8pLm5ueNQkslkCGH27NntD44cOXLGjBkHDx6sq6uLNmhIEQEGonn33Xfr6uqam5v37NmzcuXKG2+8sampqX00R44cCSEUFBR0HF9hYWEI4fDhw9EGDSkiwEAEiURizpw527ZtO3ny5PHjx6uqqsaPH//aa689/vjj7aNpbGxM+1DH8WVlZYXwr6ciDBpSSoCBCC699NKqqqoZM2ZceumlOTk5c+bM2bRpUwjhN7/5TftosrKyznyo4/ja0tuWYRjQBBjoF4qKioYPH97xzd2xY8eGEKqrqzuOb//+/SGErr9YDAOOAAP9wu7du0+dOpWTk9M+mmnTpoUQNm7c2P7IiRMntm/fnpeX1/EwGKAEGIjgvvvuW7Vq1Ztvvnn69On6+vpnn332lltuCSG0/dlmzpw5aWlp5eXlVVVVzc3NNTU1paWljY2NCxYsiDBiSLVEa2trqs8JPZNYP79nPzDwtS781cC/if9g+vTpO3fu7HRQSUnJG2+8EUK48847KyoqOj179dVXb926teP7uw888MD999/f8bCCgoJkMjlixIj/dP1BqPbK8YPwrj7W5f94ZxDfsh0wEMFDDz1UXl5eUlIyfPjwrKysKVOmlJWVbd++vdOnq1auXLlu3bqioqL09PRRo0YtWrRox44dQ7O+DD52wMRnBwzdYQc8yNgBA0AEAgwAEQgwAEQgwAAQgQADQAQCDAARXBThmkD/97tE/x9jiv2XbyXigrIDBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAS4x/bu3VtWVjZ16tREIjFu3LhOP3/y5Mknn3xy5syZubm52dnZxcXF5eXlp0+f7nqZioqK4uLijIyM0aNHL168+Pjx4z0eCgADVqK11bev9cDZs2fT0tLaf2Ds2LGHDx/u+PN33333unXrOp2xqKjo1Vdfvfjii9sfX7169YoVKzoeNnHixGQymZ2d3YPRDBaJ9fMHy610V+vCX3X30Fh8FWX/U3vl+P43qL51+T/e6dsLRGUH3DOJRGLy5MnLly9PJpP5+fldf/iyyy5bsmTJ1q1ba2trGxoaNm3aNGbMmN27d69fv7794EOHDq1atSozM7OysrKpqam6unrWrFn79u1bs2ZNz0YDwIDlH2PomWHDhu3Zs+djfubBBx/s+OzNN9/8yCOPzJs378CBA+2PV1VVtbS0rFq1au7cuSGE/Pz8ysrKvLy8DRs2rF69umcDAmBgsgPuc5dcckkIYdKkSe1XSiaTIYTZs2e3PzJy5MgZM2YcPHiwrq6uzwcEQD8gwH3r3LlzDz300IQJE+bP//9vcx45ciSEUFBQ0PHahYWFIYRO7ygDMFh5CboPnTt3buHChbt27dq2bVtmZmb7lRobG9M+1PHaWVlZIfzrqT4cEAD9hgD3laampnnz5u3cuXPLli1Tpkzp1NozH+rY4Lb0tmUYgEHPS9B9or6+/qabbnr99de3bdtWUlLS6Rpjx44NIVRXV3d8fP/+/SGErr9YDMCgJMCpV1NTc/311x89evTll18uKirqeoFp06aFEDZu3Nj+1IkTJ7Zv356Xl5eTk5P6AQHQ/whwiiWTyeuuuy6E8Morr7R9rqqrOXPmpKWllZeXV1VVNTc319TUlJaWNjY2LliwIMWjAaC/EuAemz59euJDNTU1R44cafvvqVOntp2orKysvr6+urr6iiuuaHuqzbx589qvlJeXd9999zU1NZWWlmZmZhYUFGzZsqWgoODee+/t8WgAGJgEOI6VK1euW7euqKgoPT191KhRixYt2rFjx4gRI+KMBoALzndBE5/vgu6PfBd0/+O7oAcZO2AAiECAASACAQaACAQYACIQYACIQIABIIIh948xXHxHhFmO6783xL0+AB/BDhgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQYACIQYACIQIABIAIBBoAIBBgAIhBgAIhAgAEgAgEGgAgEGAAiEGAAiECAASACAQaACAQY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" alt="Trips per quarter" />
+<figcaption aria-hidden="true">Trips per quarter</figcaption>
+</figure>
+<h2 id="method">Method</h2>
+<p>Average load is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mfrac><mrow><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>p</mi><mi>i</mi></msub></mrow><mrow><mi>n</mi><mo>⋅</mo><mi>c</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">L = \frac{\sum_{i=1}^{n} p_i}{n \cdot c}</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+is capacity:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mi>T</mi></msubsup><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>d</mi><mi>t</mi><mo>≈</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>P</mi><mi>k</mi></msub><mspace width="0.167em"></mspace><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">
+E = \int_0^T P(t)\,dt \approx \sum_{k=1}^{N} P_k \,\Delta t
+</annotation></semantics></math></p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> load(passengers, capacity):</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co"># share of seats filled</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(passengers) <span class="op">/</span> (<span class="bu">len</span>(passengers) <span class="op">*</span> capacity)</span></code></pre></div>
+<hr />
+<p>Water is H<sub>2</sub>O and area is m<sup>2</sup>. Prices such as $5
+and $10 stay as text. Accents: café, naïve, Zürich, Łódź, Ελλάδα,
+Москва. Symbols: → ≤ ≥ ✓ ☐ “quotes” – dash — dash…</p>
+<aside id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr />
+<ol>
+<li id="fn1"><p>The <em>Solvei</em>, delivered 12 March.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</aside>
+</body>
+</html>

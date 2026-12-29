@@ -1,0 +1,9 @@
+title = "Demo"
+[server]
+host = "localhost"
+port = 8080
+started = 2026-01-05T10:00:00Z
+[[users]]
+name = "ann"
+[[users]]
+name = "bo"

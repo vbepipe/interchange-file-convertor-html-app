@@ -1,0 +1,479 @@
+From: <Saved by Blink>
+Snapshot-Content-Location: https://example.org/reports/ferry.html
+Subject: Harbour ferry service review
+Date: Mon, 28 Dec 2026 15:45:05 GMT
+MIME-Version: 1.0
+Content-Type: multipart/related;
+	type="text/html";
+	boundary="----MultipartBoundary--ub9rOlTjzWkA40SEoKIXY7B1vBshk7Pf6DlsRv7wnJ----"
+
+
+------MultipartBoundary--ub9rOlTjzWkA40SEoKIXY7B1vBshk7Pf6DlsRv7wnJ----
+Content-Type: text/html
+Content-ID: <frame-B9C7FD00F273799C1D803927FCE814B8@mhtml.blink>
+Content-Transfer-Encoding: quoted-printable
+Content-Location: https://example.org/reports/ferry.html
+
+<!DOCTYPE html><html xmlns=3D"http://www.w3.org/1999/xhtml" lang=3D"en" xml=
+:lang=3D"en"><head><meta http-equiv=3D"Content-Type" content=3D"text/html; =
+charset=3DUTF-8"><link rel=3D"stylesheet" type=3D"text/css" href=3D"cid:css=
+-c58278fc-2cfc-4c8b-8823-34b9dbf841e6@mhtml.blink" />
+ =20
+  <meta name=3D"generator" content=3D"pandoc">
+  <meta name=3D"viewport" content=3D"width=3Ddevice-width, initial-scale=3D=
+1.0, user-scalable=3Dyes">
+  <meta name=3D"author" content=3D"Mara Lindqvist">
+  <meta name=3D"dcterms.date" content=3D"2026-11-04">
+  <title>Harbour ferry service review</title>
+ =20
+</head>
+<body>
+<header id=3D"title-block-header">
+<h1 class=3D"title">Harbour ferry service review</h1>
+<p class=3D"author">Mara Lindqvist</p>
+<p class=3D"date">2026-11-04</p>
+</header>
+<h1 id=3D"harbour-ferry-service-review">Harbour ferry service review</h1>
+<p>Passenger numbers rose <strong>18%</strong> this year, and <em>two
+routes</em> now run at capacity on weekday mornings. See the <a href=3D"htt=
+ps://example.org/timetable">timetable page</a> for the current
+schedule, or jump to <a href=3D"https://example.org/reports/ferry.html#cost=
+s-by-route">Costs</a>.</p>
+<h2 id=3D"what-changed">What changed</h2>
+<p>The council added a third vessel in March<a href=3D"https://example.org/=
+reports/ferry.html#fn1" class=3D"footnote-ref" id=3D"fnref1" role=3D"doc-no=
+teref"><sup>1</sup></a>.
+Crews asked for <del>six</del> <strong>four</strong> things:</p>
+<ul>
+<li>Longer turnaround at <em>Pier 4</em></li>
+<li>A second gangway
+<ul>
+<li>Portable, under 90 kg</li>
+<li>Stored on board
+<ul>
+<li>Rust-proof fittings</li>
+</ul></li>
+</ul></li>
+<li>Clearer signs</li>
+<li><code>radio check</code> at 06:00</li>
+</ul>
+<h3 id=3D"order-of-work">Order of work</h3>
+<ol type=3D"1">
+<li>Survey the pier</li>
+<li>Order parts
+<ol type=3D"1">
+<li>Gangway</li>
+<li>Fenders</li>
+</ol></li>
+<li>Install and test</li>
+</ol>
+<ul class=3D"task-list">
+<li><label><input type=3D"checkbox" checked=3D"">Survey
+booked</label></li>
+<li><label><input type=3D"checkbox">Parts ordered</label></li>
+</ul>
+<h2 id=3D"costs-by-route">Costs by route</h2>
+<table>
+<thead>
+<tr class=3D"header">
+<th style=3D"text-align: left;">Route</th>
+<th style=3D"text-align: right;">Trips</th>
+<th style=3D"text-align: right;">Cost per trip</th>
+<th style=3D"text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class=3D"odd">
+<td style=3D"text-align: left;">North loop</td>
+<td style=3D"text-align: right;">1,204</td>
+<td style=3D"text-align: right;">$85.50</td>
+<td style=3D"text-align: right;">$102,942.00</td>
+</tr>
+<tr class=3D"even">
+<td style=3D"text-align: left;">Airport</td>
+<td style=3D"text-align: right;">960</td>
+<td style=3D"text-align: right;">$112.00</td>
+<td style=3D"text-align: right;">$107,520.00</td>
+</tr>
+<tr class=3D"odd">
+<td style=3D"text-align: left;">Island express</td>
+<td style=3D"text-align: right;">310</td>
+<td style=3D"text-align: right;">$240.25</td>
+<td style=3D"text-align: right;">$74,477.50</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Fuel is the largest single cost.</p>
+<p>It is also the least predictable.</p>
+</blockquote>
+<figure>
+<img src=3D"data:image/png;base64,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" alt=3D"Trips per quarter">
+<figcaption aria-hidden=3D"true">Trips per quarter</figcaption>
+</figure>
+<h2 id=3D"method">Method</h2>
+<p>Average load is
+<math display=3D"inline" xmlns=3D"http://www.w3.org/1998/Math/MathML"><sema=
+ntics><mrow><mi>L</mi><mo>=3D</mo><mfrac><mrow><msubsup><mo>=E2=88=91</mo><=
+mrow><mi>i</mi><mo>=3D</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msub><mi>p=
+</mi><mi>i</mi></msub></mrow><mrow><mi>n</mi><mo>=E2=8B=85</mo><mi>c</mi></=
+mrow></mfrac></mrow><annotation encoding=3D"application/x-tex">L =3D \frac{=
+\sum_{i=3D1}^{n} p_i}{n \cdot c}</annotation></semantics></math>
+where
+<math display=3D"inline" xmlns=3D"http://www.w3.org/1998/Math/MathML"><sema=
+ntics><mi>c</mi><annotation encoding=3D"application/x-tex">c</annotation></=
+semantics></math>
+is capacity:</p>
+<p><math display=3D"block" xmlns=3D"http://www.w3.org/1998/Math/MathML"><se=
+mantics><mrow><mi>E</mi><mo>=3D</mo><msubsup><mo>=E2=88=AB</mo><mn>0</mn><m=
+i>T</mi></msubsup><mi>P</mi><mrow><mo stretchy=3D"true" form=3D"prefix">(</=
+mo><mi>t</mi><mo stretchy=3D"true" form=3D"postfix">)</mo></mrow><mspace wi=
+dth=3D"0.167em"></mspace><mi>d</mi><mi>t</mi><mo>=E2=89=88</mo><munderover>=
+<mo>=E2=88=91</mo><mrow><mi>k</mi><mo>=3D</mo><mn>1</mn></mrow><mi>N</mi></=
+munderover><msub><mi>P</mi><mi>k</mi></msub><mspace width=3D"0.167em"></msp=
+ace><mi>=CE=94</mi><mi>t</mi></mrow><annotation encoding=3D"application/x-t=
+ex">
+E =3D \int_0^T P(t)\,dt \approx \sum_{k=3D1}^{N} P_k \,\Delta t
+</annotation></semantics></math></p>
+<div class=3D"sourceCode" id=3D"cb1"><pre class=3D"sourceCode python"><code=
+ class=3D"sourceCode python"><span id=3D"cb1-1"><a href=3D"https://example.=
+org/reports/ferry.html#cb1-1" aria-hidden=3D"true" tabindex=3D"-1"></a><spa=
+n class=3D"kw">def</span> load(passengers, capacity):</span>
+<span id=3D"cb1-2"><a href=3D"https://example.org/reports/ferry.html#cb1-2"=
+ aria-hidden=3D"true" tabindex=3D"-1"></a>    <span class=3D"co"># share of=
+ seats filled</span></span>
+<span id=3D"cb1-3"><a href=3D"https://example.org/reports/ferry.html#cb1-3"=
+ aria-hidden=3D"true" tabindex=3D"-1"></a>    <span class=3D"cf">return</sp=
+an> <span class=3D"bu">sum</span>(passengers) <span class=3D"op">/</span> (=
+<span class=3D"bu">len</span>(passengers) <span class=3D"op">*</span> capac=
+ity)</span></code></pre></div>
+<hr>
+<p>Water is H<sub>2</sub>O and area is m<sup>2</sup>. Prices such as $5
+and $10 stay as text. Accents: caf=C3=A9, na=C3=AFve, Z=C3=BCrich, =C5=81=
+=C3=B3d=C5=BA, =CE=95=CE=BB=CE=BB=CE=AC=CE=B4=CE=B1,
+=D0=9C=D0=BE=D1=81=D0=BA=D0=B2=D0=B0. Symbols: =E2=86=92 =E2=89=A4 =E2=89=
+=A5 =E2=9C=93 =E2=98=90 =E2=80=9Cquotes=E2=80=9D =E2=80=93 dash =E2=80=94 d=
+ash=E2=80=A6</p>
+<aside id=3D"footnotes" class=3D"footnotes footnotes-end-of-document" role=
+=3D"doc-endnotes">
+<hr>
+<ol>
+<li id=3D"fn1"><p>The <em>Solvei</em>, delivered 12 March.<a href=3D"https:=
+//example.org/reports/ferry.html#fnref1" class=3D"footnote-back" role=3D"do=
+c-backlink">=E2=86=A9=EF=B8=8E</a></p></li>
+</ol>
+</aside>
+
+
+</body></html>
+------MultipartBoundary--ub9rOlTjzWkA40SEoKIXY7B1vBshk7Pf6DlsRv7wnJ----
+Content-Type: text/css
+Content-Transfer-Encoding: quoted-printable
+Content-Location: cid:css-c58278fc-2cfc-4c8b-8823-34b9dbf841e6@mhtml.blink
+
+@charset "utf-8";
+
+html { color: rgb(26, 26, 26); background-color: rgb(253, 253, 253); }
+
+body { margin: 0px auto; max-width: 36em; padding: 50px; hyphens: auto; ove=
+rflow-wrap: break-word; text-rendering: optimizelegibility; font-kerning: n=
+ormal; }
+
+@media (max-width: 600px) {
+  body { font-size: 0.9em; padding: 12px; }
+  h1 { font-size: 1.8em; }
+}
+
+@media print {
+  html { background-color: white; }
+  body { background-color: transparent; color: black; font-size: 12pt; }
+  p, h2, h3 { orphans: 3; widows: 3; }
+  h2, h3, h4 { break-after: avoid; }
+}
+
+p { margin: 1em 0px; }
+
+a { color: rgb(26, 26, 26); }
+
+a:visited { color: rgb(26, 26, 26); }
+
+img { max-width: 100%; }
+
+h1, h2, h3, h4, h5, h6 { margin-top: 1.4em; }
+
+h5, h6 { font-size: 1em; font-style: italic; }
+
+h6 { font-weight: normal; }
+
+ol, ul { padding-left: 1.7em; margin-top: 1em; }
+
+li > ol, li > ul { margin-top: 0px; }
+
+blockquote { margin: 1em 0px 1em 1.7em; padding-left: 1em; border-left: 2px=
+ solid rgb(230, 230, 230); color: rgb(96, 96, 96); }
+
+code { font-family: Menlo, Monaco, Consolas, "Lucida Console", monospace; f=
+ont-size: 85%; margin: 0px; hyphens: manual; }
+
+pre { margin: 1em 0px; overflow: auto; }
+
+pre code { padding: 0px; overflow: visible; overflow-wrap: normal; }
+
+.sourceCode { background-color: transparent; overflow: visible; }
+
+hr { background-color: rgb(26, 26, 26); border-width: medium; border-style:=
+ none; border-color: currentcolor; border-image: none; height: 1px; margin:=
+ 1em 0px; }
+
+table { margin: 1em 0px; border-collapse: collapse; width: 100%; overflow-x=
+: auto; display: block; font-variant-numeric: lining-nums tabular-nums; }
+
+table caption { margin-bottom: 0.75em; }
+
+tbody { margin-top: 0.5em; border-top: 1px solid rgb(26, 26, 26); border-bo=
+ttom: 1px solid rgb(26, 26, 26); }
+
+th { border-top: 1px solid rgb(26, 26, 26); padding: 0.25em 0.5em; }
+
+td { padding: 0.125em 0.5em 0.25em; }
+
+header { margin-bottom: 4em; text-align: center; }
+
+#TOC li { list-style: none; }
+
+#TOC ul { padding-left: 1.3em; }
+
+#TOC > ul { padding-left: 0px; }
+
+#TOC a:not(:hover) { text-decoration: none; }
+
+code { white-space: pre-wrap; }
+
+span.smallcaps { font-variant: small-caps; }
+
+div.columns { display: flex; gap: min(4vw, 1.5em); }
+
+div.column { flex: 1 1 auto; overflow-x: auto; }
+
+div.hanging-indent { margin-left: 1.5em; text-indent: -1.5em; }
+
+ul.task-list[class] { list-style: none; }
+
+ul.task-list li input[type=3D"checkbox"] { font-size: inherit; width: 0.8em=
+; margin: 0px 0.8em 0.2em -1.6em; vertical-align: middle; }
+
+pre > code.sourceCode { white-space: pre; position: relative; }
+
+pre > code.sourceCode > span { line-height: 1.25; }
+
+pre > code.sourceCode > span:empty { height: 1.2em; }
+
+.sourceCode { overflow: visible; }
+
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+
+div.sourceCode { margin: 1em 0px; }
+
+pre.sourceCode { margin: 0px; }
+
+@media screen {
+  div.sourceCode { overflow: auto; }
+}
+
+@media print {
+  pre > code.sourceCode { white-space: pre-wrap; }
+  pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+
+pre.numberSource code { counter-reset: source-line 0; }
+
+pre.numberSource code > span { position: relative; left: -4em; counter-incr=
+ement: source-line 1; }
+
+pre.numberSource code > span > a:first-child::before { content: counter(sou=
+rce-line); position: relative; left: -1em; text-align: right; vertical-alig=
+n: baseline; border-width: medium; border-style: none; border-color: curren=
+tcolor; border-image: none; display: inline-block; user-select: none; paddi=
+ng: 0px 4px; width: 4em; color: rgb(170, 170, 170); }
+
+pre.numberSource { margin-left: 3em; border-left: 1px solid rgb(170, 170, 1=
+70); padding-left: 4px; }
+
+div.sourceCode { }
+
+@media screen {
+  pre > code.sourceCode > span > a:first-child::before { text-decoration: u=
+nderline; }
+}
+
+code span.al { color: rgb(255, 0, 0); font-weight: bold; }
+
+code span.an { color: rgb(96, 160, 176); font-weight: bold; font-style: ita=
+lic; }
+
+code span.at { color: rgb(125, 144, 41); }
+
+code span.bn { color: rgb(64, 160, 112); }
+
+code span.bu { color: rgb(0, 128, 0); }
+
+code span.cf { color: rgb(0, 112, 32); font-weight: bold; }
+
+code span.ch { color: rgb(64, 112, 160); }
+
+code span.cn { color: rgb(136, 0, 0); }
+
+code span.co { color: rgb(96, 160, 176); font-style: italic; }
+
+code span.cv { color: rgb(96, 160, 176); font-weight: bold; font-style: ita=
+lic; }
+
+code span.do { color: rgb(186, 33, 33); font-style: italic; }
+
+code span.dt { color: rgb(144, 32, 0); }
+
+code span.dv { color: rgb(64, 160, 112); }
+
+code span.er { color: rgb(255, 0, 0); font-weight: bold; }
+
+code span.ex { }
+
+code span.fl { color: rgb(64, 160, 112); }
+
+code span.fu { color: rgb(6, 40, 126); }
+
+code span.im { color: rgb(0, 128, 0); font-weight: bold; }
+
+code span.in { color: rgb(96, 160, 176); font-weight: bold; font-style: ita=
+lic; }
+
+code span.kw { color: rgb(0, 112, 32); font-weight: bold; }
+
+code span.op { color: rgb(102, 102, 102); }
+
+code span.ot { color: rgb(0, 112, 32); }
+
+code span.pp { color: rgb(188, 122, 0); }
+
+code span.sc { color: rgb(64, 112, 160); }
+
+code span.ss { color: rgb(187, 102, 136); }
+
+code span.st { color: rgb(64, 112, 160); }
+
+code span.va { color: rgb(25, 23, 124); }
+
+code span.vs { color: rgb(64, 112, 160); }
+
+code span.wa { color: rgb(96, 160, 176); font-weight: bold; font-style: ita=
+lic; }
+------MultipartBoundary--ub9rOlTjzWkA40SEoKIXY7B1vBshk7Pf6DlsRv7wnJ------
