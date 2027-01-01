@@ -624,6 +624,22 @@ async function readPdfPage(src, n, { pictures = true } = {}) {
   page.cleanup();
   return out;
 }
+/** Shading behind text is often drawn line by line. Strips of one colour and width that touch each other count as one box. */
+function wholeBoxes(fills) {
+  const out = [];
+  const open = new Map();
+  for (const f of [...fills].sort((a, b) => a.y0 - b.y0)) {
+    const key = `${f.color} ${Math.round(f.x0)} ${Math.round(f.x1)}`;
+    const above = open.get(key);
+    if (above && f.y0 <= above.y1 + 0.6) above.y1 = Math.max(above.y1, f.y1);
+    else {
+      const box = { ...f };
+      open.set(key, box);
+      out.push(box);
+    }
+  }
+  return out;
+}
 /** Groups drawn shapes into charts and diagrams, leaving out table lines, underlines and shaded text boxes. */
 function findDrawings(pg, taken) {
   const area = b => Math.max(0, b.x1 - b.x0) * Math.max(0, b.y1 - b.y0);
@@ -638,7 +654,9 @@ function findDrawings(pg, taken) {
   const inTable = b => tables.some(t => b.x0 > t.x0 - 4 && b.x1 < t.x1 + 4 && b.y0 > t.y0 - 4 && b.y1 < t.y1 + 4);
   const objs = [
     ...curvy.map(s => ({ ...s, c: 1 })),
-    ...pg.fills.filter(f => area(f) < page * 0.3).map(f => ({ ...f, f: 1 })),
+    ...wholeBoxes(pg.fills)
+      .filter(f => area(f) < page * 0.3)
+      .map(f => ({ ...f, f: 1 })),
     ...live
       .filter(r => r.z - r.a < pg.w * 0.8)
       .map(r =>

@@ -139,10 +139,10 @@ function planSlides(doc, W, H) {
         b.blocks.forEach(x => (x.c ? put({ c: x.c, quote: true }, lines(plain(x.c).length, 0.92) * 0.3 + 0.1) : flow(x, depth)));
       else if (b.t === 'math') put({ c: [run(texToText(b.tex), { i: true })], align: 'center' }, 0.4);
       else if (b.t === 'code') {
-        const l = b.text.split('\n');
+        const l = codeLines(b);
         for (let i = 0; i < l.length; i += 18) {
           fresh('code');
-          page.code = l.slice(i, i + 18).join('\n');
+          page.code = l.slice(i, i + 18);
         }
         page = null;
       } else if (b.t === 'table') {
@@ -182,6 +182,8 @@ function planSlides(doc, W, H) {
           };
         } while (r < grid.length);
         page = null;
+        // cells on slides cannot hold pictures, so these follow the table
+        for (const n of docImages(mkDoc([b]))) if (n.bytes) flow(para([n]), 0);
       }
     };
     if (!s.items.length) fresh('text');
@@ -340,11 +342,10 @@ async function writePptx(doc, { shape = '16:9' } = {}) {
       shapes = tt;
       if (s.kind === 'pic') shapes += pic(s.pic, 4, rels, X0, y, BW, h);
       else if (s.kind === 'code')
-        shapes += `<p:sp><p:nvSpPr><p:cNvPr id="4" name="Code 3"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xf(X0, y, BW, Math.min(h, s.code.split('\n').length * 0.245 + 0.3))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${solid('F1F3F6')}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="137160" tIns="91440" rIns="137160" bIns="91440"><a:normAutofit/></a:bodyPr><a:lstStyle/>${s.code
-          .split('\n')
+        shapes += `<p:sp><p:nvSpPr><p:cNvPr id="4" name="Code 3"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xf(X0, y, BW, Math.min(h, s.code.length * 0.245 + 0.3))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${solid('F1F3F6')}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="137160" tIns="91440" rIns="137160" bIns="91440"><a:normAutofit/></a:bodyPr><a:lstStyle/>${s.code
           .map(
             l =>
-              `<a:p><a:r><a:rPr lang="en-US" sz="1300" dirty="0"><a:latin typeface="Consolas"/><a:cs typeface="Consolas"/></a:rPr><a:t>${xesc(l.replace(/\t/g, '    ') || ' ')}</a:t></a:r></a:p>`,
+              `<a:p>${(l.length ? l : [run(' ')]).map(r => `<a:r><a:rPr lang="en-US" sz="1300" dirty="0">${r.color ? solid(r.color.slice(1)) : ''}<a:latin typeface="Consolas"/><a:cs typeface="Consolas"/></a:rPr><a:t>${xesc(r.v)}</a:t></a:r>`).join('')}</a:p>`,
           )
           .join('')}</p:txBody></p:sp>`;
       else if (s.kind === 'table') {

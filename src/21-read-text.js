@@ -13,9 +13,51 @@ const githubSlug = s =>
     .trim()
     .replace(/\s/g, '-');
 
-/** Reads Markdown: GitHub's dialect plus front matter, footnotes, formulas, ==marks==, H~2~O and x^2^. Goes through HTML, so raw HTML inside it works too. */
+/** Settings after a picture or a heading, as in `{width=50%}` or `{#name .class}`. Returns {id, width, height}. */
+function braces(s) {
+  const o = {};
+  for (const [, id, key, a, b, c] of s.matchAll(/#([\w:.-]+)|([\w-]+)=(?:"([^"]*)"|'([^']*)'|([^\s}]+))/g))
+    if (id) o.id = id;
+    else o[key.toLowerCase()] = a ?? b ?? c;
+  return o;
+}
+/** Applies settings in braces to the pictures and headings they follow, and takes them out of the text. */
+function applyBraces(d) {
+  for (const img of d.querySelectorAll('img')) {
+    const next = (img.parentNode.localName === 'a' && !img.nextSibling ? img.parentNode : img).nextSibling;
+    const m = next?.nodeType === 3 && /^\{:?[ \t]*((?:[#.]?[\w:-]+(?:=(?:"[^"]*"|'[^']*'|[^\s"'{}]+))?[ \t]*)+)\}/.exec(next.data);
+    if (!m || !/[=#.]/.test(m[1])) continue;
+    next.data = next.data.slice(m[0].length);
+    const { width, height } = braces(m[1]);
+    if (width) img.setAttribute('width', width);
+    if (height) img.setAttribute('height', height);
+  }
+  for (const h of d.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
+    const last = h.lastChild;
+    const m =
+      last?.nodeType === 3 &&
+      /\s*\{:?[ \t]*((?:[#.][\w:.-]+|[\w-]+=\S+)(?:[ \t]+(?:[#.][\w:.-]+|[\w-]+=\S+))*)[ \t]*\}\s*$/.exec(last.data);
+    if (!m) continue;
+    last.data = last.data.slice(0, m.index);
+    const { id } = braces(m[1]);
+    if (id) h.id = id;
+  }
+}
+/** Names that can only mean a picture. */
+const PICTURE_NAME = /\.(?:png|jpe?g|jfif|gif|svg|webp|avif|bmp|ico|tiff?|heic|heif)$/i;
+/** A picture as HTML. A size such as `300`, `300x200` or `50%` is optional. */
+function imageTag(src, alt = '', size = '') {
+  const [, w, h] = /^\s*(\d+%?)?(?:\s*x\s*(\d+%?)?)?\s*$/i.exec(size || '') || [];
+  return `<img src="${esc(src)}" alt="${esc(alt)}"${w ? ` width="${w}"` : ''}${h ? ` height="${h}"` : ''}>`;
+}
+
+/**
+ * Reads Markdown: GitHub's dialect plus front matter, footnotes, formulas, ==marks==, H~2~O and x^2^, call-outs, definition lists,
+ * emoji names, [TOC], page breaks, and the picture and page links of Obsidian. Goes through HTML, so raw HTML inside it works too.
+ */
 async function docFromMarkdown(text, env = {}) {
   await Packs.script('marked');
+  if (/:[a-z\d_+-]+:/.test(text)) await Packs.script('emoji');
   text = text.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
   const meta = {};
   const fm = /^---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(text);
@@ -59,6 +101,24 @@ async function docFromMarkdown(text, env = {}) {
       return make.call(this, tok.m, tok);
     },
   });
+  const calloutHtml = (kind, title, body) =>
+    `<blockquote data-call="${kind}"><p><strong style="color:${CALLS[kind].color}">${q(title || CALLS[kind].name)}</strong></p>${body}</blockquote>`;
+  /** A box with text that is marked by lines of its own. find(src) returns {raw, word, title, body}. */
+  const callout = (name, sign, find) => ({
+    name,
+    level: 'block',
+    start: starts('block', sign),
+    tokenizer(src) {
+      const m = find(src);
+      return m ? { type: name, ...m, tokens: this.lexer.blockTokens(m.body, []) } : undefined;
+    },
+    renderer(t) {
+      const kind = callKind(t.word);
+      const body = this.parser.parse(t.tokens);
+      if (kind) return calloutHtml(kind, t.title?.trim(), body);
+      return t.title?.trim() ? `<p><strong>${q(t.title.trim())}</strong></p>${body}` : body;
+    },
+  });
   const extensions = [
     rule('mathBlock', 'block', /\$\$|\\\[/, /^(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?:\n+|$)/, m => span(m[1] ?? m[2], true)),
     rule(
@@ -66,8 +126,84 @@ async function docFromMarkdown(text, env = {}) {
       'inline',
       /\$|\\\(/,
       /^(?:\$\$([^$\n][^$]*?)\$\$|\$(?![\s$])((?:\\.|[^$\\\n])*?[^\s\\$])\$(?!\d)|\\\(([\s\S]+?)\\\))/,
-      m => span(m[1] ?? m[2] ?? m[3], false),
+      m => span((m[1] ?? m[2] ?? m[3]).replace(/^`([\s\S]+)`$/, '$1'), false), // GitLab and GitHub also know $`x`$
     ),
+    rule('mathFence', 'block', /^(?:```|~~~)[ \t]*math[ \t]*$/m, /^(`{3,}|~{3,})[ \t]*math[ \t]*\n([\s\S]*?)\n[ \t]*\1[ \t]*(?:\n+|$)/, m =>
+      span(m[2], true),
+    ),
+    rule(
+      'pageBreak',
+      'block',
+      /^(?:\\(?:newpage|pagebreak|clearpage)|<!--[ \t]*page-?break[ \t]*-->)/im,
+      /^(?:\\(?:newpage|pagebreak|clearpage)|<!--[ \t]*page-?break[ \t]*-->)[ \t]*(?:\n+|$)/i,
+      () => '<div style="break-before:page"></div>',
+    ),
+    rule(
+      'contents',
+      'block',
+      /^(?:\[toc\]|\[\[_?toc_?\]\]|\$\{toc\})/im,
+      /^(?:\[toc\]|\[\[_?toc_?\]\]|\$\{toc\}|[*-] [^\n]+\n\{:toc\})[ \t]*(?:\n+|$)/i,
+      () => '<div data-toc></div>',
+    ),
+    rule('emoji', 'inline', /:[a-z\d_+-]+:/, /^:([a-z\d_+-]+):/, m => (Object.hasOwn(emojiNames, m[1]) ? emojiNames[m[1]] : q(m[0]))),
+    // ![[picture.png|300]] and [[Page|words]], as Obsidian writes them
+    rule('embed', 'inline', /!\[\[/, /^!\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/, m => {
+      const name = m[1].trim();
+      const size = /(?:^|\|)\s*(\d+(?:x\d+)?)\s*$/.exec(m[2] || '')?.[1];
+      return PICTURE_NAME.test(name)
+        ? imageTag(encodeURI(name), (m[2] || '').replace(/\|?\s*\d+(?:x\d+)?\s*$/, ''), size)
+        : q(m[2] || name);
+    }),
+    rule('pageLink', 'inline', /\[\[/, /^\[\[([^\]|\n[]+)(?:\|([^\]\n]+))?\]\]/, m => {
+      const [page, part] = m[1].split('#');
+      return page.trim() ? q(m[2] || m[1].replace(/#\^?/, ' › ')) : `<a href="#${q(part || '')}">${q(m[2] || part || '')}</a>`;
+    }),
+    // ![words](a name with spaces.png =300x200): not correct Markdown, but programs write it, and people do
+    {
+      name: 'looseImage',
+      level: 'inline',
+      start: starts('inline', /!\[/),
+      tokenizer(src) {
+        const m =
+          /^!\[([^\]\n]*)\]\(\s*([^<>"\n()]*?(?:\([^()\n]*\)[^<>"\n()]*?)*)(?:\s+(?:"([^"\n]*)"|'([^'\n]*)'))?(?:\s+=(\d*%?x\d*%?|\d+%?))?\s*\)/.exec(
+            src,
+          );
+        if (!m || !(/[\s\\]/.test(m[2]) || m[5]) || !PICTURE_NAME.test(m[2].split(/[?#]/)[0])) return undefined;
+        return { type: 'looseImage', raw: m[0], src: m[2].replace(/\\/g, '/'), alt: m[1], size: m[5] };
+      },
+      renderer: t => imageTag(t.src, t.alt, t.size),
+    },
+    callout('container', /^:{3,}/m, src => {
+      const m = /^(:{3,})[ \t]*\{?\.?([a-z][\w-]*)\}?[ \t]*(?:\[([^\]\n]+)\]|([^\n]*))\n([\s\S]*?)\n\1[ \t]*(?:\n+|$)/i.exec(src);
+      return m && { raw: m[0], word: m[2], title: m[3] || m[4], body: m[5] };
+    }),
+    callout('admonition', /^(?:!!!|\?\?\?\+?)[ \t]/m, src => {
+      const m = /^(?:!!!|\?\?\?\+?)[ \t]+([\w-]+)[^"\n]*(?:"([^"\n]*)")?[ \t]*\n((?:(?:(?: {4}|\t)[^\n]*|[ \t]*)(?:\n|$))+)/.exec(src);
+      return m && m[3].trim() && { raw: m[0], word: m[1], title: m[2], body: m[3].replace(/^(?: {4}|\t)/gm, '') };
+    }),
+    {
+      // Term, then lines that begin with a colon
+      name: 'definitions',
+      level: 'block',
+      tokenizer(src) {
+        const one =
+          /^(?![ \t>#|:`~]|[-*+][ \t]|\d+[.)][ \t])([^\n]+)\n\n?((?::[ \t]+[^\n]+(?:\n(?![ \t]*(?:\n|:[ \t]))[^\n]+)*(?:\n+(?: {2,4}|\t)[^\n]+)*(?:\n+(?=:[ \t])|\n*$|\n\n+|\n))+)/;
+        const items = [];
+        let raw = '';
+        for (let m; (m = one.exec(src.slice(raw.length))); raw += m[0])
+          items.push({
+            term: this.lexer.inlineTokens(m[1]),
+            means: m[2]
+              .split(/^:[ \t]+/m)
+              .slice(1)
+              .map(s => this.lexer.blockTokens(s.replace(/^(?: {2,4}|\t)/gm, '').trim(), [])),
+          });
+        return raw ? { type: 'definitions', raw, items } : undefined;
+      },
+      renderer(t) {
+        return `<dl>${t.items.map(i => `<dt>${this.parser.parseInline(i.term)}</dt>${i.means.map(x => `<dd>${this.parser.parse(x)}</dd>`).join('')}`).join('')}</dl>`;
+      },
+    },
     rule('mark', 'inline', /==/, /^==(?=\S)([^=\n]+?\S?)==(?!=)/, m => `<mark>${q(m[1])}</mark>`),
     rule('supText', 'inline', /\^/, /^\^([^\s^[\]]{1,16})\^/, m => `<sup>${q(m[1])}</sup>`),
     // H~2~O is a subscript; ~words~ stays struck out as on GitHub
@@ -100,18 +236,24 @@ async function docFromMarkdown(text, env = {}) {
   const md = new marked.Marked({ gfm: true, breaks: !!env.breaks, extensions });
   const toBlocks = src => {
     const d = new DOMParser().parseFromString(`<body>${md.parse(src)}</body>`, 'text/html');
-    for (const b of d.querySelectorAll('blockquote > p:first-child')) {
-      // GitHub call-outs
-      const t = b.firstChild;
-      const m = t?.nodeType === 3 && /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i.exec(t.data);
-      if (m) {
-        t.data = t.data.slice(m[0].length);
-        const s = d.createElement('strong');
-        s.textContent = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
-        if (b.textContent.trim()) b.prepend(s, d.createElement('br'));
-        else b.append(s);
-      }
+    for (const p of d.querySelectorAll('blockquote > p:first-child')) {
+      // > [!NOTE], and with a title of its own in Obsidian
+      const t = p.firstChild;
+      const m = t?.nodeType === 3 && /^\s*\[!([\w-]+)\][+-]?[ \t]*([^\n]*)\n?/.exec(t.data);
+      const kind = m && callKind(m[1]);
+      if (!kind) continue;
+      const title = d.createElement('strong');
+      title.style.color = CALLS[kind].color;
+      title.textContent = m[2].trim() || CALLS[kind].name;
+      const line = d.createElement('p');
+      line.append(title);
+      p.parentNode.dataset.call = kind;
+      p.before(line);
+      t.data = t.data.slice(m[0].length);
+      if (p.firstElementChild?.localName === 'br' && !t.data.trim()) p.firstElementChild.remove();
+      if (!p.textContent.trim() && !p.querySelector('img')) p.remove();
     }
+    applyBraces(d);
     return docFromHtml(d, { ...env, mainOnly: false });
   };
   const doc = toBlocks(text);

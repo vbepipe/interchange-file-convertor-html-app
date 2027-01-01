@@ -9,7 +9,11 @@
  * Makes sure each picture is in a format the target can hold, cropped as the
  * source showed it, and no larger than needed. Works on a copy of the nodes.
  */
-async function preparePictures(doc, { allow = ['image/png', 'image/jpeg'], max = 2200, jpegOnly = false, links = false } = {}) {
+async function preparePictures(
+  doc,
+  { allow = ['image/png', 'image/jpeg'], max = 2200, jpegOnly = false, links = false, diagrams = true } = {},
+) {
+  if (diagrams) doc = withDrawings(doc);
   const swap = new Map();
   const list = docImages(doc);
   let lost = 0;
@@ -420,12 +424,29 @@ async function writeDocx(doc, { page = 'auto', orientation = 'auto', font = 'aut
           case 'table':
             return table(b, cx);
           case 'code':
-            return `<w:p><w:pPr><w:pStyle w:val="Code"/>${pending && !cx.cell ? ((pending = false), '<w:pageBreakBefore/>') : ''}${cx.left ? `<w:ind w:left="${cx.left}"/>` : ''}</w:pPr>${b.text
-              .split('\n')
-              .map((x, k) => `<w:r>${k ? '<w:br/>' : ''}<w:t xml:space="preserve">${xesc(x.replace(/\t/g, '    '))}</w:t></w:r>`)
+            return `<w:p><w:pPr><w:pStyle w:val="Code"/>${pending && !cx.cell ? ((pending = false), '<w:pageBreakBefore/>') : ''}${cx.left ? `<w:ind w:left="${cx.left}"/>` : ''}</w:pPr>${codeLines(
+              b,
+            )
+              .map(
+                (l, k) =>
+                  (k ? '<w:r><w:br/></w:r>' : '') +
+                  l
+                    .map(
+                      r =>
+                        `<w:r>${r.color ? `<w:rPr><w:color w:val="${r.color.slice(1)}"/></w:rPr>` : ''}<w:t xml:space="preserve">${xesc(r.v)}</w:t></w:r>`,
+                    )
+                    .join(''),
+              )
               .join('')}</w:p>`;
           case 'quote':
-            return blocks(b.blocks, { ...cx, quote: true, left: b.blocks.some(x => x.t !== 'p') ? (cx.left || 0) + 360 : cx.left });
+            return blocks(b.blocks, {
+              ...cx,
+              quote: true,
+              left: b.blocks.some(x => x.t !== 'p') ? (cx.left || 0) + 360 : cx.left,
+              ...(CALLS[b.call]
+                ? { border: `<w:pBdr><w:left w:val="single" w:sz="18" w:space="10" w:color="${CALLS[b.call].color.slice(1)}"/></w:pBdr>` }
+                : {}),
+            });
           case 'hr':
             return P([], {
               border: '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="B8BEC8"/></w:pBdr>',

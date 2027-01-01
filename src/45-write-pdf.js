@@ -416,11 +416,14 @@ class PdfWriter {
     const F = this.fonts[main];
     const S = this.fonts.symbols;
     let cur = null;
-    for (const ch of text) {
+    const chars = [...text];
+    for (const [i, ch] of chars.entries()) {
       const cp = ch.codePointAt(0);
+      if (cp === 0xfe0f && cur?.face === 'sys') cur.v += ch; // asks for the coloured form of a sign
       if (cp === 0xfe0f || cp === 0xfe0e || (cp === 0x200d && !cur)) continue;
       const joiner = cp === 0x200d || (cp >= 0x1f3fb && cp <= 0x1f3ff) || (/\p{M}/u.test(ch) && cur?.face === 'sys');
-      const face = sys || joiner ? 'sys' : F.has(cp) ? main : S.has(cp) ? 'symbols' : ch === '\u00a0' ? main : 'sys';
+      const face =
+        sys || joiner || chars[i + 1] === '\ufe0f' ? 'sys' : F.has(cp) ? main : S.has(cp) ? 'symbols' : ch === '\u00a0' ? main : 'sys';
       if (cur && cur.face === face) cur.v += ch;
       else out.push((cur = { face, v: ch }));
     }
@@ -880,7 +883,10 @@ class PdfWriter {
             st: { ...(cx.st || {}), marks: { ...(st.marks || {}), color: '#454b55' } },
           });
           while (fr.length && fr[fr.length - 1].gap) fr.pop();
-          out.push(...this.shift(fr, S * 1.4, (pg, x, y, h) => pg.rect(x + 1, y, 2.2, h, '#c5cad3')), this.gap(after));
+          out.push(
+            ...this.shift(fr, S * 1.4, (pg, x, y, h) => pg.rect(x + 1, y, 2.2, h, CALLS[b.call]?.color || '#c5cad3')),
+            this.gap(after),
+          );
           break;
         }
         case 'code': {
@@ -892,31 +898,37 @@ class PdfWriter {
           const F = this.fonts.mono;
           const cw = F.width('0', size * 0.92);
           const per = Math.max(8, Math.floor((width - pad * 2) / cw));
-          const rows = b.text
-            .replace(/\t/g, '    ')
-            .split('\n')
-            .flatMap(l => {
-              const c = [...l];
-              if (c.length <= per || /[^\x00-\u024f\u2500-\u257f]/.test(l)) return [l];
-              const o = [];
-              const ind = /^ */.exec(l)[0].length;
-              let s = c;
-              while (s.length > per) {
-                let k = per;
-                for (let q = per; q > per * 0.6; q--)
-                  if (/[\s,;(){}[\]=+&|]/.test(s[q - 1])) {
-                    k = q;
-                    break;
-                  }
-                o.push(s.slice(0, k).join(''));
-                s = [...' '.repeat(Math.min(ind + 2, 12)), ...s.slice(k)];
-              }
-              o.push(s.join(''));
-              return o;
-            });
+          // each row is a list of text pieces; a long line goes on in the next row, a little further in
+          const rows = codeLines(b).flatMap(line => {
+            const chars = line.flatMap(r => [...r.v].map(v => ({ v, r })));
+            const join = part => {
+              const out = [];
+              for (const { v, r } of part)
+                if (out.length && out[out.length - 1].from === r) out[out.length - 1].v += v;
+                else out.push({ ...r, v, from: r });
+              return out.map(({ from, ...r }) => r);
+            };
+            if (chars.length <= per || /[^\x00-\u024f\u2500-\u257f]/.test(plain(line))) return [line];
+            const o = [];
+            const ind = /^ */.exec(plain(line))[0].length;
+            let s = chars;
+            while (s.length > per) {
+              let k = per;
+              for (let q = per; q > per * 0.6; q--)
+                if (/[\s,;(){}[\]=+&|]/.test(s[q - 1].v)) {
+                  k = q;
+                  break;
+                }
+              o.push(join(s.slice(0, k)));
+              const space = run(' ');
+              s = [...Array.from({ length: Math.min(ind + 2, 12) }, () => ({ v: ' ', r: space })), ...s.slice(k)];
+            }
+            o.push(join(s));
+            return o;
+          });
           out.push(...this.shift([{ ...this.gap(pad * 0.8), solid: true, draw: () => {} }], pad, bg));
           rows.forEach((l, k) => {
-            const line = this.lines([run(l.replace(/ /g, '\u00a0') || '\u00a0')], 1e6, cs)[0];
+            const line = this.lines(l.length ? l.map(r => ({ ...r, v: r.v.replace(/ /g, '\u00a0') })) : [run('\u00a0')], 1e6, cs)[0];
             const f = this.lineFrag(line, width - pad * 2, cs, e);
             if (k === 0 || k === rows.length - 2) f.keep = true;
             out.push(...this.shift([f], pad, bg));

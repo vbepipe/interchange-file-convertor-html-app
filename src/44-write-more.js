@@ -149,7 +149,13 @@ async function writeOdt(doc, { page = 'auto', font = 'auto' } = {}) {
           const al = q.align || t.align?.[c];
           const inner = blocks(
             q.blocks.map(b => (b.t === 'p' && al && !b.align ? { ...b, align: al } : b)),
-            { ...cx, style: h ? 'Table_20_Heading' : 'Table_20_Contents', cell: true, depth: 0 },
+            {
+              ...cx,
+              style: h ? 'Table_20_Heading' : 'Table_20_Contents',
+              cell: true,
+              depth: 0,
+              width: full * sum(W.slice(c, c + (q.span || 1))) - 8, // less the space inside the cell
+            },
           );
           return `<table:table-cell table:style-name="${cellStyle(q.bg || (r < t.head ? '#e9edf3' : ''))}" office:value-type="string"${q.span > 1 ? ` table:number-columns-spanned="${q.span}"` : ''}${q.rspan > 1 ? ` table:number-rows-spanned="${q.rspan}"` : ''}>${inner || '<text:p text:style-name="Table_20_Contents"/>'}</table:table-cell>`;
         })
@@ -172,7 +178,7 @@ async function writeOdt(doc, { page = 'auto', font = 'auto' } = {}) {
           case 'h':
             return `<text:h text:style-name="${paraStyle(b.title ? 'Title' : `Heading_20_${b.level}`, b.align, brk)}" text:outline-level="${b.level}">${mark}${inl(b.c)}</text:h>`;
           case 'p':
-            return `<text:p text:style-name="${paraStyle(cx.quote ? 'Quotations' : b.caption ? 'Caption' : b.subtitle ? 'Subtitle' : cx.style || 'Text_20_body', b.align, brk)}">${mark}${inl(b.c)}</text:p>`;
+            return `<text:p text:style-name="${paraStyle(cx.quote ? 'Quotations' : b.caption ? 'Caption' : b.subtitle ? 'Subtitle' : cx.style || 'Text_20_body', b.align, brk)}">${mark}${inl(b.c, cx.width)}</text:p>`;
           case 'list':
             return list(b, cx.depth || 0, cx);
           case 'table':
@@ -181,9 +187,11 @@ async function writeOdt(doc, { page = 'auto', font = 'auto' } = {}) {
             return blocks(b.blocks, { ...cx, quote: true });
           case 'code':
             return (
-              b.text
-                .split('\n')
-                .map((x, i) => `<text:p text:style-name="${paraStyle('Preformatted_20_Text', null, brk && !i)}">${plainX(x)}</text:p>`)
+              codeLines(b)
+                .map(
+                  (l, i) =>
+                    `<text:p text:style-name="${paraStyle('Preformatted_20_Text', null, brk && !i)}">${l.map(r => (r.color ? `<text:span text:style-name="${textStyle({ color: r.color })}">${plainX(r.v)}</text:span>` : plainX(r.v))).join('')}</text:p>`,
+                )
                 .join('') + '<text:p text:style-name="Text_20_body"/>'
             );
           case 'hr':
@@ -516,7 +524,7 @@ async function writeRtf(doc, { page = 'auto', font = 'auto' } = {}) {
             defs += `${(q.rspan || 1) > 1 ? (cont ? '\\clvmrg' : '\\clvmgf') : ''}\\clbrdrt\\brdrs\\brdrw10\\brdrcf5\\clbrdrl\\brdrs\\brdrw10\\brdrcf5\\clbrdrb\\brdrs\\brdrw10\\brdrcf5\\clbrdrr\\brdrs\\brdrw10\\brdrcf5${bg ? `\\clcbpat${col(bg)}` : ''}\\cellx${edge[Math.min(cols - 1, c + span - 1)]}`;
             const al = AL[q.align || t.align?.[c]] || '';
             const inner = cont || s.empty ? [] : q.blocks;
-            body += `{\\pard\\intbl\\sa0${al}${head2 ? '\\b' : ''} ${inner.map(b => (b.c ? inl(b.c, edge[c]) : b.t === 'list' ? b.items.map((i2, n) => T(b.ordered ? `${n + 1}. ` : '• ') + i2.blocks.map(z => (z.c ? inl(z.c) : T(blocksText([z], ' ')))).join(' ')).join('\\line ') : T(blocksText([b], '\n')))).join('\\par ')}\\cell}`;
+            body += `{\\pard\\intbl\\sa0${al}${head2 ? '\\b' : ''} ${inner.map(b => (b.c ? inl(b.c, Math.max(300, edge[Math.min(cols - 1, c + span - 1)] - (edge[c - 1] || 0) - 220)) : b.t === 'list' ? b.items.map((i2, n) => T(b.ordered ? `${n + 1}. ` : '• ') + i2.blocks.map(z => (z.c ? inl(z.c) : T(blocksText([z], ' ')))).join(' ')).join('\\line ') : T(blocksText([b], '\n')))).join('\\par ')}\\cell}`;
           }
           return `{\\trowd\\trgaph108\\trpaddl100\\trpaddr100\\trpaddt40\\trpaddb40\\trpaddfl3\\trpaddfr3\\trpaddft3\\trpaddfb3${r < t.head ? '\\trhdr' : ''}${defs}\n${body}\\row}\n`;
         })
@@ -544,7 +552,9 @@ async function writeRtf(doc, { page = 'auto', font = 'auto' } = {}) {
           case 'quote':
             return blocks(b.blocks, { ...cx, quote: true });
           case 'code':
-            return `{\\pard${start()}\\s9\\sa140\\cbpat4${ind}\\f1\\fs19 ${T(b.text)}\\par}\n`;
+            return `{\\pard${start()}\\s9\\sa140\\cbpat4${ind}\\f1\\fs19 ${codeLines(b)
+              .map(l => l.map(r => (r.color ? `{\\cf${col(r.color)} ${T(r.v)}}` : T(r.v))).join(''))
+              .join('\\line ')}\\par}\n`;
           case 'hr':
             return `{\\pard${start()}\\brdrb\\brdrs\\brdrw10\\brdrcf5\\sa200\\par}\n`;
           case 'page':

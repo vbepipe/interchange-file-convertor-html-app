@@ -78,7 +78,7 @@ const FORMATS = Object.fromEntries(
       1,
       1,
       'Publishing on the web, or pasting into a site editor.',
-      'Pictures on other websites stay as links.',
+      'Pictures on other websites stay as links, unless you load them.',
     ],
     txt: ['Plain text', 'text', 'txt text log', 1, 1, 'Anything, anywhere. Just the words.', 'All formatting and pictures are dropped.'],
     tex: ['LaTeX', 'text', 'tex', 0, 1, 'Papers and theses with formulas.', 'Needs a LaTeX program to become a PDF.'],
@@ -331,6 +331,57 @@ const looksLikeLines = t => {
 
 /** The number given to the last opened file. */
 let sourceSeq = 0;
+/* ---------- pictures and style sheets that belong to a text ---------- */
+
+/** A path in a form that can be compared: / between folders, no drive letter, no difference between capitals or between ways to write é. */
+const pathKey = path =>
+  path
+    .replace(/\\/g, '/')
+    .replace(/^file:\/+/i, '')
+    .replace(/^[a-z]:\//i, '')
+    .normalize('NFC')
+    .toLowerCase();
+/** The last part of a path. */
+const fileName = path => path.slice(path.lastIndexOf('/') + 1);
+/** Formats whose text can name pictures beside it. */
+const namesPictures = fmt => ['md', 'html', 'ipynb', 'txt'].includes(fmt);
+
+/** Files that came along with a text. Finds the one that the text means, even when folders, capitals or separators differ. */
+class Beside {
+  constructor() {
+    this.files = new Map(); // by path
+    this.names = new Map(); // by file name, because people often drop the pictures without their folders
+  }
+  add(path, bytes) {
+    const key = pathKey(path);
+    this.files.set(key, bytes);
+    const name = fileName(key);
+    this.names.set(name, [...(this.names.get(name) || []).filter(x => x.key !== key), { key, bytes }]);
+  }
+  /** The bytes of the file that the text at `from` calls `ref`, or null. */
+  find(from, ref) {
+    const forms = uniq([ref, ref.split(/[?#]/)[0]]).flatMap(r => uniq([pathKey(decodeUri(r)), pathKey(r)]));
+    for (const want of forms) {
+      const exact = this.files.get(joinPath(pathKey(from), want)) || this.files.get(want.replace(/^(\.{0,2}\/)+/, ''));
+      if (exact) return exact;
+    }
+    for (const want of forms) {
+      const same = this.names.get(fileName(want));
+      if (!same) continue;
+      // several files with this name: the one whose folders agree the most
+      const folders = want.split('/').reverse();
+      const agree = key => {
+        const k = key.split('/').reverse();
+        let n = 0;
+        while (n < k.length && k[n] === folders[n]) n++;
+        return n;
+      };
+      return same.toSorted((a, b) => agree(b.key) - agree(a.key))[0].bytes;
+    }
+    return null;
+  }
+}
+
 /** One chosen file. Parsing happens on first use and is remembered per set of reading options. */
 class Source {
   /** How long the first look at a PDF may take, in seconds. More than a thousand real ones took two at most. */
@@ -346,7 +397,9 @@ class Source {
     this.opts = {};
     this.memo = new Map();
     this.info = {};
-    this.resolve = null;
+    this.path = name;
+    this.beside = new Beside(); // pictures and style sheets that came along with it
+    this.web = new Map(); // pictures loaded from websites, by address
     this.life = new AbortController(); // ends the PDF engines of this file
   }
   /**
@@ -375,6 +428,22 @@ class Source {
   /** The file as text, in the encoding that was found or chosen. */
   get text() {
     return decodeText(this.bytes, this.opts.encoding).text;
+  }
+  /** The bytes of a picture or style sheet that the text of this file names, or null. */
+  resolve(ref) {
+    return this.web.get(ref) || this.beside.find(this.path, ref);
+  }
+  /** Whether the text of this file names a file, whatever folder it gives. */
+  mentions(name) {
+    this.names ??= decodeText(this.bytes)
+      .text.replace(/(?:%[\da-f]{2})+/gi, decodeUri)
+      .replaceAll('&amp;', '&')
+      .normalize('NFC')
+      .toLowerCase();
+    const want = name.normalize('NFC').toLowerCase();
+    for (let i = this.names.indexOf(want); i >= 0; i = this.names.indexOf(want, i + 1))
+      if (/(?:^|[/\\(<"'=[,]|\]:|[(=,[:]\s+)$/.test(this.names.slice(Math.max(0, i - 4), i))) return true;
+    return false;
   }
   /** Looks at the first pages of a PDF: is there text, or is it a scan? */
   async inspectPdf() {
@@ -425,13 +494,12 @@ class Source {
       this.info.tables = docTables(d).length;
       this.info.pictures = docImages(d).filter(i => i.bytes).length;
       const away = docImages(d).filter(i => !i.bytes);
-      this.info.remote = away.filter(i => /^https?:/i.test(i.url || '')).length;
+      this.info.remote = uniq(away.map(i => i.url || '').filter(u => /^(https?:)?\/\//i.test(u)));
+      this.info.undrawn = d.undrawn || [];
       this.info.missing = uniq(
         away
-          .filter(i => !/^https?:/i.test(i.url || ''))
-          .map(i => {
-            return decodeUri((i.url || '').split(/[?#]/)[0].split('/').pop());
-          })
+          .filter(i => !/^(https?:)?\/\//i.test(i.url || ''))
+          .map(i => decodeUri((i.url || '').split(/[?#]/)[0].split(/[/\\]/).pop()))
           .filter(Boolean),
       );
       this.info.slides = d.slides ? d.blocks.filter(b => b.slide).length : 0;
@@ -488,49 +556,57 @@ class Source {
         return d;
       });
     const env = {
-      resolve: p => this.resolve?.(p),
+      resolve: p => this.resolve(p),
       mainOnly: this.fmt === 'html' && o.mainOnly !== false,
       breaks: !!o.breaks,
       notes: o.notes !== false,
     };
     const key = `doc|${env.mainOnly}|${env.breaks}|${env.notes}|${o.asMarkdown}|${this.opts.encoding || ''}`;
     return this.once(key, async () => {
-      switch (this.fmt) {
-        case 'docx':
-          return new DocxReader(unzip(this.bytes), env).read();
-        case 'doc':
-          return docFromDoc(this.bytes);
-        case 'odt':
-        case 'odp':
-          return new OdfReader(unzip(this.bytes), env).read();
-        case 'rtf':
-          return docFromRtf(this.bytes);
-        case 'epub':
-          return docFromEpub(unzip(this.bytes), env);
-        case 'pptx':
-          return new PptxReader(unzip(this.bytes), env).read();
-        case 'ppt':
-          return docFromPpt(this.bytes);
-        case 'eml':
-          return docFromEml(this.bytes);
-        case 'mht':
-          return docFromEml(this.bytes, { web: true });
-        case 'msg':
-          return docFromMsg(this.bytes);
-        case 'html':
-          return tidyDoc(docFromHtml(this.text, env));
-        case 'md':
-          return docFromMarkdown(this.text, env);
-        case 'ipynb':
-          return docFromNotebook(this.text, env);
-        case 'txt':
-          return o.asMarkdown === true || (o.asMarkdown === undefined && looksLikeMarkdown(this.text))
-            ? docFromMarkdown(this.text, env)
-            : docFromText(this.text);
-        default:
-          throw new UserError('This file cannot be read as a document.');
-      }
+      const d = await this.readDoc(o, env);
+      fillContents(d);
+      await colourCode(d);
+      await drawDiagrams(d);
+      return d;
     });
+  }
+  /** Reads the document out of a file, whatever its format. */
+  async readDoc(o, env) {
+    switch (this.fmt) {
+      case 'docx':
+        return new DocxReader(unzip(this.bytes), env).read();
+      case 'doc':
+        return docFromDoc(this.bytes);
+      case 'odt':
+      case 'odp':
+        return new OdfReader(unzip(this.bytes), env).read();
+      case 'rtf':
+        return docFromRtf(this.bytes);
+      case 'epub':
+        return docFromEpub(unzip(this.bytes), env);
+      case 'pptx':
+        return new PptxReader(unzip(this.bytes), env).read();
+      case 'ppt':
+        return docFromPpt(this.bytes);
+      case 'eml':
+        return docFromEml(this.bytes);
+      case 'mht':
+        return docFromEml(this.bytes, { web: true });
+      case 'msg':
+        return docFromMsg(this.bytes);
+      case 'html':
+        return tidyDoc(docFromHtml(this.text, env));
+      case 'md':
+        return docFromMarkdown(this.text, env);
+      case 'ipynb':
+        return docFromNotebook(this.text, env);
+      case 'txt':
+        return o.asMarkdown === true || (o.asMarkdown === undefined && looksLikeMarkdown(this.text))
+          ? docFromMarkdown(this.text, env)
+          : docFromText(this.text);
+      default:
+        throw new UserError('This file cannot be read as a document.');
+    }
   }
   /** The file as a workbook. Documents give their tables. */
   async book(o = {}, cx = {}) {
@@ -1217,6 +1293,7 @@ const TARGETS = {
     run: async (s, o, cx) => {
       const d = await preparePictures(withTitle(await sourceOrPicture(s, o, cx), s), {
         links: true,
+        diagrams: false,
         allow: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml'],
       });
       return textDoc(s, writeMarkdown(d, o), 'md');
@@ -1527,10 +1604,26 @@ function settle(src, target, chosen = {}) {
   return o;
 }
 
+/** Whether the pictures of a document are part of what this format shows. */
+const showsPictures = target => ['doc', 'image'].includes(TARGETS[target].line) || ['html', 'tex'].includes(target);
 /** What could not be read from a file, in sentences, so that nothing is left out silently. */
 function missingParts(src, target) {
-  const { lostPages = [], unsaved = 0 } = src.info;
+  const { lostPages = [], unsaved = 0, missing = [], remote = [], undrawn = [] } = src.info;
   const out = [];
+  const shows = showsPictures(target);
+  if (shows && missing.length + remote.length) {
+    const n = missing.length + remote.length;
+    const names = listed([...missing, ...remote.map(u => fileName(u.split(/[?#]/)[0]) || u)].slice(0, 4));
+    out.push(
+      target === 'html'
+        ? `${plural(n, 'picture')} ${n === 1 ? 'is' : 'are'} only linked, not inside the file: ${names}${n > 4 ? ' and more' : ''}.`
+        : `${plural(n, 'picture')} ${n === 1 ? 'is' : 'are'} not in the result: ${names}${n > 4 ? ' and more' : ''}.`,
+    );
+  }
+  if (shows && undrawn.length)
+    out.push(
+      `${plural(undrawn.length, 'diagram')} could not be drawn and ${undrawn.length === 1 ? 'stays' : 'stay'} as text. ${undrawn[0]}`,
+    );
   if (lostPages.length && TARGETS[target].line !== 'image') {
     const [noun, verb] = lostPages.length === 1 ? ['Page', 'is'] : ['Pages', 'are'];
     const more = lostPages.length > 12 ? ` and ${lostPages.length - 12} more` : '';
@@ -1596,6 +1689,7 @@ function guidance(src, target) {
       eml: ['attachments (they are listed)'],
       msg: ['attachments (they are listed)'],
     }[f] || [];
+  if ((i.missing?.length || i.remote?.length) && showsPictures(target) && target !== 'html') srcLost.push('the pictures that are missing');
   for (const x of i.losses || [])
     srcLost.push(
       {
@@ -1887,6 +1981,25 @@ const canCombine = (sources, target) =>
 /** Style sheets and scripts. When the web page that uses them is opened with them, they are part of it and not files to convert. */
 const servesPage = name => /\.(css|m?js)(\.download)?$/i.test(name);
 
+/**
+ * Gives pictures and style sheets to the texts that name them. Returns the texts that got something, and the pictures that are now
+ * part of a text.
+ */
+function pairFiles(texts, others) {
+  const given = new Set();
+  const used = new Set();
+  const parts = others.filter(s => s.kind === 'image' || servesPage(s.name));
+  for (const text of texts)
+    if (namesPictures(text.fmt) && !servesPage(text.name))
+      for (const part of parts)
+        if (text.mentions(part.name)) {
+          text.beside.add(part.path, part.bytes);
+          given.add(text);
+          used.add(part);
+        }
+  return { given: [...given], used: [...used] };
+}
+
 /** Turns dropped files into sources: unpacks archives, and pairs pictures and style sheets with the text that uses them. */
 async function openFiles(list, { onError } = {}) {
   const loose = [];
@@ -1901,7 +2014,6 @@ async function openFiles(list, { onError } = {}) {
     } catch (e) {
       onError?.(f.name || 'file', e);
     }
-  const assets = new Map();
   const ready = [];
   for (let i = 0; i < loose.length; i++) {
     const f = loose[i];
@@ -1932,33 +2044,17 @@ async function openFiles(list, { onError } = {}) {
         continue;
       }
       ready.push({ ...f, fmt });
-      if (kindOf(fmt) === 'image' || servesPage(f.name)) {
-        assets.set(f.path, f.bytes);
-        if (!assets.has(f.name)) assets.set(f.name, f.bytes);
-      }
     } catch (e) {
       if (!(f.packed && !(e instanceof UserError))) onError?.(f.name, e);
     }
   }
-  const refs = ready.filter(f => ['md', 'html', 'ipynb'].includes(f.fmt));
   for (const f of ready) {
     const s = new Source(f.name, f.bytes, f.fmt);
     s.path = f.path;
-    if (refs.includes(f) && assets.size)
-      s.resolve = p => {
-        const q = decodeUri(p.split(/[?#]/)[0]);
-        const full = joinPath(f.path, q);
-        const hit = [full, q.replace(/^\.?\//, ''), q.split('/').pop()].find(x => assets.has(x));
-        return hit ? assets.get(hit) : null;
-      };
     out.push(s);
   }
-  if (refs.length) {
-    const texts = refs.map(f => decodeText(f.bytes).text).join('\n');
-    for (const s of [...out])
-      if ((s.kind === 'image' || servesPage(s.name)) && (texts.includes(encodeURI(s.name)) || texts.includes(s.name)))
-        out.splice(out.indexOf(s), 1);
-  }
+  const { used } = pairFiles(out, out);
+  for (const s of used) out.splice(out.indexOf(s), 1);
   return out;
 }
 

@@ -31,6 +31,27 @@ function anchorsOf(doc) {
   };
   return { find, map };
 }
+/** Puts a list of links to the headings where a document asks for a table of contents. The title above it and small headings stay out. */
+function fillContents(doc) {
+  if (!doc.blocks.some(b => b.t === 'toc')) return;
+  anchorsOf(doc);
+  const all = doc.blocks.filter(b => b.t === 'h');
+  const tops = all.filter(b => b.level === 1);
+  const heads = tops.length === 1 && all.length > 1 ? all.filter(b => b !== tops[0]) : all;
+  const first = Math.min(...heads.map(b => b.level));
+  const open = [{ t: 'list', ordered: false, items: [] }];
+  for (const b of heads.filter(h => h.level < first + 3)) {
+    let depth = Math.min(b.level - first, open.length);
+    if (!open[0].items.length) depth = 0;
+    open.length = Math.min(open.length, depth + 1);
+    if (!open[depth]) {
+      open[depth] = { t: 'list', ordered: false, items: [] };
+      open[depth - 1].items.at(-1).blocks.push(open[depth]);
+    }
+    open[depth].items.push({ blocks: [para([run(plain(b.c, ' ').trim(), { link: `#${b.slug}` })])] });
+  }
+  doc.blocks = doc.blocks.flatMap(b => (b.t !== 'toc' ? [b] : open[0].items.length ? [structuredClone(open[0])] : []));
+}
 /** Footnotes in the order they are first mentioned. */
 function noteOrder(doc) {
   const order = [];
@@ -88,14 +109,14 @@ p,ul,ol,pre,blockquote,figure,.table{margin:0 0 1.1em}
 li{margin:.25em 0}li>ul,li>ol{margin:.25em 0}li.task{list-style:none;margin-left:-1.4em}li.task input{margin:0 .5em 0 0}
 a{color:#0b57d0}img{max-width:100%;height:auto}
 .table{overflow-x:auto}table{border-collapse:collapse;font-size:.95em;font-variant-numeric:tabular-nums}
-th,td{border:1px solid #d5d9e0;padding:.45em .7em;text-align:left;vertical-align:top}thead th{background:#f1f3f6}.n{white-space:nowrap}
+th,td{border:1px solid #d5d9e0;padding:.45em .7em;text-align:left;vertical-align:top}th[scope=col]{background:#f1f3f6}.n{white-space:nowrap}
 caption{text-align:left;font-weight:600;padding:0 0 .5em}th p,td p{margin:0 0 .4em}th p:last-child,td p:last-child{margin:0}
 code{font:.92em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;background:#f1f3f6;padding:.1em .3em;border-radius:3px}
 pre{background:#f1f3f6;padding:1em;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0}
 blockquote{border-left:3px solid #c5cad3;padding-left:1em;color:#454b55}hr{border:0;border-top:1px solid #d5d9e0;margin:2em 0}
 .subtitle{font-size:1.2em;color:#555b66}.notes{font-size:.92em;border-top:1px solid #d5d9e0;margin-top:3em;padding-top:1em}
 math[display=block]{margin:1em 0;overflow-x:auto}
-@media print{body{max-width:none;padding:0}.page{break-after:page;border:0;margin:0}thead{display:table-header-group}tr,img,pre{break-inside:avoid}h1,h2,h3{break-after:avoid}}`;
+@media print{body{max-width:none;padding:0}pre{white-space:pre-wrap}.page{break-after:page;border:0;margin:0}thead{display:table-header-group}tr,img,pre{break-inside:avoid}h1,h2,h3{break-after:avoid}}`;
 
 /** Document to HTML. images: 'embed' | 'files' | 'none'; with 'files', pictures are collected into ctx.files. */
 function htmlBody(doc, ctx = {}) {
@@ -174,9 +195,11 @@ function htmlBody(doc, ctx = {}) {
           return `<${tag}${isHead ? ' scope="col"' : t.keyed && !i ? ' scope="row"' : ''}${attrs({ colspan: c.span > 1 ? c.span : null, rowspan: c.rspan > 1 ? c.rspan : null, class: solid ? 'n' : null })}${style(al, c.bg, c.bg && luminance(c.bg) < 0.35)}>${inner}</${tag}>`;
         })
         .join('')}</tr>`;
-    const h = t.rows.slice(0, t.head);
-    const b = t.rows.slice(t.head);
-    return `<div class="table"><table>${t.caption ? `<caption>${esc(t.caption)}</caption>` : ''}${h.length ? `\n<thead>\n${h.map(r => row(r, true)).join('\n')}\n</thead>` : ''}${b.length ? `\n<tbody>\n${b.map(r => row(r, false)).join('\n')}\n</tbody>` : ''}\n</table></div>`;
+    // browsers cut a merged cell at the end of <thead>, so a table whose heading reaches further down has none
+    const whole = t.rows.slice(0, t.head).every((r, i) => r.every(c => (c.rspan || 1) <= t.head - i));
+    const h = whole ? t.rows.slice(0, t.head) : [];
+    const b = t.rows.slice(h.length);
+    return `<div class="table"><table>${t.caption ? `<caption>${esc(t.caption)}</caption>` : ''}${h.length ? `\n<thead>\n${h.map(r => row(r, true)).join('\n')}\n</thead>` : ''}${b.length ? `\n<tbody>\n${b.map((r, i) => row(r, i + h.length < t.head)).join('\n')}\n</tbody>` : ''}\n</table></div>`;
   };
   const blocks = list =>
     list
@@ -193,9 +216,13 @@ function htmlBody(doc, ctx = {}) {
           case 'table':
             return table(b);
           case 'code':
-            return `<pre><code${b.lang ? ` class="language-${esc(b.lang)}"` : ''}>${esc(xmlSafe(b.text))}</code></pre>`;
-          case 'quote':
-            return `<blockquote>\n${blocks(b.blocks)}\n</blockquote>`;
+            return `<pre><code${b.lang ? ` class="language-${esc(b.lang)}"` : ''}>${(ctx.plain || !b.parts ? [{ v: b.text }] : b.parts)
+              .map(p => (p.color ? `<span style="color:${p.color}">${esc(xmlSafe(p.v))}</span>` : esc(xmlSafe(p.v))))
+              .join('')}</code></pre>`;
+          case 'quote': {
+            const call = CALLS[b.call];
+            return `<blockquote${call ? `${xml ? '' : ` data-call="${b.call}"`}${ctx.plain ? '' : ` style="border-color:${call.color}"`}` : ''}>\n${blocks(b.blocks)}\n</blockquote>`;
+          }
           case 'hr':
             return `<hr${slash}>`;
           case 'page':
@@ -463,12 +490,17 @@ function writeMarkdown(doc, { images = 'files', front = false } = {}) {
           s = `${f}${b.lang || ''}\n${b.text}\n${f}`;
           break;
         }
-        case 'quote':
-          s = blocks(b.blocks)
+        case 'quote': {
+          const title = CALLS[b.call] && blocksText([b.blocks[0]]).trim();
+          const own = title && title !== CALLS[b.call].name; // GitHub knows no titles of one's own: they become the first line
+          const call = title ? `[!${b.call.toUpperCase()}]\n${own ? `**${escText(title)}**\n\n` : ''}` : '';
+          s = (call + blocks(title ? b.blocks.slice(1) : b.blocks))
+            .trimEnd()
             .split('\n')
             .map(l => (l ? '> ' + l : '>'))
             .join('\n');
           break;
+        }
         case 'hr':
           s = '---';
           break;

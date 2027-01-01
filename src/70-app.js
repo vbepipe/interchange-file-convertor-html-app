@@ -39,8 +39,6 @@ const say = text => {
 };
 /** Text with a capital first letter. */
 const upper = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
-/** A list in words: "tables, links and pictures". */
-const listed = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
 /** The coloured label of a format, such as DOCX. */
 const badge = id =>
   h('span.bul', { 'data-line': (TARGETS[id] || FORMATS[id]).line }, (id === 'spdf' ? 'pdf' : FORMATS[id].ext).toUpperCase());
@@ -129,25 +127,304 @@ function fileNotes(f) {
     out.push(
       `This workbook has ${plural(i.hidden, 'hidden sheet')}. In other spreadsheet formats ${i.hidden === 1 ? 'it stays' : 'they stay'} hidden, and in all others ${i.hidden === 1 ? 'it is' : 'they are'} left out. To add ${i.hidden === 1 ? 'it' : 'them'}, turn on “Include hidden sheets” in the settings.`,
     );
-  if (i.missing?.length) {
-    const n = i.missing.length;
-    out.push(
-      `${n === 1 ? `The picture ${i.missing[0]} is` : `${plural(n, 'picture')} (${listed(i.missing.slice(0, 3))}${n > 3 ? ' and more' : ''}) are`} stored beside this file. To include ${n === 1 ? 'it' : 'them'}, choose or drop ${n === 1 ? 'it' : 'them'} together with this file.`,
-    );
-  }
-  if (i.remote)
-    out.push(
-      `${upper(plural(i.remote, 'picture'))} in this file ${i.remote === 1 ? 'is on a website, so it stays a link' : 'are on websites, so they stay links'}: this page downloads nothing.`,
-    );
   return out;
+}
+
+/* ---------- pictures that a text only names ---------- */
+
+/** Addresses that could not be loaded, so that the page does not offer it again. */
+const webFailed = new Set();
+/** True in Claude's artifact viewer, which lets no page load anything from the web. */
+const HOSTED = !!window.claude;
+/** Where to fetch a picture from: a picture's page on GitHub leads to the picture itself. */
+function webAddress(url) {
+  const u = new URL(url.replace(/^(http:)?\/\//i, 'https://'));
+  const m = /^\/([^/]+\/[^/]+)\/(?:blob|raw)\/(.+)$/.exec(u.pathname);
+  return u.host === 'github.com' && m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}` : u.href;
+}
+/** The site of an address, or an empty text when it is no address. */
+const siteOf = url => {
+  try {
+    return new URL(webAddress(url)).origin;
+  } catch {
+    return '';
+  }
+};
+/** Asks for the pictures that the texts name and the page does not have. */
+function askForPictures(files) {
+  const missing = uniq(files.flatMap(f => f.src.info.missing || []));
+  const remote = uniq(files.flatMap(f => f.src.info.remote || []));
+  const open = remote.filter(u => !webFailed.has(u) && siteOf(u));
+  const failed = remote.filter(u => !open.includes(u));
+  const some = (names, max = 4) => listed(names.length > max ? [...names.slice(0, max), `${names.length - max} more`] : names);
+  const button = (id, text, onclick) => h('button.alt', { type: 'button', id, onclick }, text);
+  const thePictures = (verb, list) => `${verb} the ${list.length === 1 ? 'picture' : 'pictures'}`;
+  const them = missing.length === 1 ? 'it' : 'them';
+  const canFolder = 'webkitdirectory' in $('picker') && !matchMedia('(pointer:coarse)').matches;
+  const add = () => pickFiles(canFolder ? 'image/*,.zip' : '', { then: addPictures });
+  return [
+    missing.length > 0 &&
+      h(
+        'div.note.needs',
+        { id: 'missing' },
+        h('p', h('b', `${plural(missing.length, 'picture')} missing: `), some(missing), '.'),
+        h(
+          'p',
+          `The file only names ${them}, and a browser cannot fetch ${them} from your device by itself. Add ${them}, and the result is made again.`,
+        ),
+        h(
+          'div.row',
+          button('add-pictures', thePictures('Add', missing), add),
+          canFolder &&
+            button('add-folder', missing.length === 1 ? 'Add its folder' : 'Add their folder', () =>
+              pickFiles('', { folder: true, then: addPictures }),
+            ),
+        ),
+      ),
+    open.length > 0 &&
+      h(
+        'div.note.needs',
+        { id: 'remote' },
+        h(
+          'p',
+          h('b', `${plural(open.length, 'picture')} on the web: `),
+          some(
+            uniq(open.map(siteOf)).map(s => s.replace('https://', '')),
+            3,
+          ),
+          '.',
+        ),
+        HOSTED
+          ? h(
+              'p',
+              'Claude’s viewer does not let a page load pictures from the web. Save them and add them here, or use the downloaded copy of this page.',
+            )
+          : h(
+              'p',
+              'The button reloads this page with permission to fetch pictures from there and nowhere else. A site then sees your internet address and which picture you load. Your file stays here.',
+            ),
+        h(
+          'div.row',
+          HOSTED ? button('add-web', thePictures('Add', open), add) : button('load-web', thePictures('Load', open), loadFromWeb),
+        ),
+      ),
+    failed.length > 0 &&
+      h(
+        'div.note.needs',
+        { id: 'failed' },
+        h(
+          'p',
+          h('b', `${plural(failed.length, 'picture')} could not be loaded.`),
+          ' The site does not allow it, or the picture is gone. Open it, save it, and add it here:',
+        ),
+        h(
+          'ul',
+          failed
+            .slice(0, 8)
+            .map(u =>
+              h(
+                'li',
+                siteOf(u)
+                  ? h('a', { href: webAddress(u), target: '_blank', rel: 'noopener noreferrer' }, fileName(u.split(/[?#]/)[0]) || u)
+                  : u,
+              ),
+            ),
+        ),
+        h('div.row', button('add-failed', thePictures('Add', failed), add)),
+      ),
+  ];
+}
+/** Reads a text again after its pictures arrived, and repeats its conversion. */
+async function readAgain(f) {
+  f.job?.ctl?.abort();
+  f.job = null;
+  f.results.clear();
+  f.src.close();
+  f.state = 'reading';
+  renderAll();
+  await inspect(f);
+  if (f.state === 'ready' && f.target && app.files.includes(f)) start(f);
+  renderAll();
+}
+/** Adds chosen files only as pictures of the texts that are open. Everything else in a folder is ignored. */
+async function addPictures(list) {
+  const texts = ready().filter(f => f.src.info.missing?.length || f.src.info.remote?.length);
+  const wanted = [...list].filter(x => /\.zip$/i.test(x.name) || (PICTURE_NAME.test(x.name) && texts.some(f => f.src.mentions(x.name))));
+  const sources = await openFiles(wanted);
+  const { given, used } = pairFiles(
+    texts.map(f => f.src),
+    sources,
+  );
+  const names = uniq(texts.flatMap(f => f.src.info.missing || []));
+  // phones give photos new names, so a single picture is taken for the single missing one
+  if (!used.length && names.length === 1 && list.length === 1 && texts.length === 1) {
+    const [only] = await openFiles([...list]);
+    if (only?.kind === 'image') {
+      texts[0].src.beside.add(names[0], only.bytes);
+      given.push(texts[0].src);
+      used.push(only);
+    }
+  }
+  if (!used.length) {
+    app.flash = `None of the missing pictures was among the chosen files. Their names have to match: ${listed(names.slice(0, 3)) || 'see the list'}.`;
+    say(app.flash);
+    renderAll();
+    return;
+  }
+  app.flash = null;
+  dropJoint();
+  for (const f of texts) if (given.includes(f.src)) await readAgain(f);
+  if (app.sel === 'all' && app.allTarget) showAll();
+  const left = uniq(texts.flatMap(f => f.src.info.missing || [])).length;
+  say(`${plural(used.length, 'picture')} added.${left ? ` ${left} still missing.` : ''}`);
+}
+
+/** Everything that has to survive a reload: the files with their pictures, and what was chosen for them. */
+const keepState = () => ({
+  prefs: app.prefs,
+  sel: app.files.findIndex(f => f.id === app.sel),
+  join: app.join,
+  allTarget: app.allTarget,
+  files: ready().map(f => ({
+    name: f.name,
+    path: f.src.path,
+    bytes: f.src.bytes,
+    beside: [...f.src.beside.files],
+    web: [...f.src.web],
+    target: f.target,
+    chosen: f.chosen,
+  })),
+});
+/** Opens the files of keepState() again and repeats their conversions. */
+async function restoreState(state) {
+  if (!state?.files?.length || app.files.length) return;
+  Object.assign(app.prefs, state.prefs || {});
+  const opened = await addFiles(
+    state.files.map(({ name, path, bytes }) => ({ name, path, bytes })),
+    {
+      prepare(src) {
+        const old = state.files.find(x => x.path === src.path && x.name === src.name);
+        for (const [path, bytes] of old?.beside || []) src.beside.add(path, bytes);
+        for (const [url, bytes] of old?.web || []) src.web.set(url, bytes);
+      },
+    },
+  );
+  for (const f of opened) {
+    const old = state.files.find(x => x.path === f.src?.path && x.name === f.name);
+    if (!old || f.state !== 'ready') continue;
+    f.chosen = old.chosen || {};
+    f.target = old.target || null;
+  }
+  Object.assign(app, { join: !!state.join, allTarget: state.allTarget || null });
+  if (app.sel === 'all' || opened.length < 2) for (const f of opened) if (f.target && f.state === 'ready' && !app.join) start(f);
+  if (state.sel >= 0 && app.files[state.sel]) showFile(app.files[state.sel]);
+  else if (app.sel === 'all' && app.allTarget) showAll();
+  else renderAll();
+}
+/** The files while the page reloads, in the browser's own storage. They are taken out again at once. */
+const parcel = {
+  /** Runs one piece of work on the storage. */
+  async store(work) {
+    const db = await new Promise((ok, no) => {
+      const r = indexedDB.open('interchange', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('parcel');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+    try {
+      return await new Promise((ok, no) => {
+        const t = db.transaction('parcel', 'readwrite');
+        const r = work(t.objectStore('parcel'));
+        t.oncomplete = () => ok(r?.result);
+        t.onabort = t.onerror = () => no(t.error);
+      });
+    } finally {
+      db.close();
+    }
+  },
+  put: value => parcel.store(s => s.put(value, 'files')),
+  async take() {
+    const value = await parcel.store(s => s.get('files'));
+    await parcel.store(s => s.clear());
+    return value;
+  },
+};
+/** Reloads the page with permission to fetch from the sites of the missing pictures. The first script in page.html reads the list. */
+async function loadFromWeb() {
+  const urls = uniq(ready().flatMap(f => f.src.info.remote || [])).filter(u => !webFailed.has(u));
+  const sites = uniq(urls.map(siteOf).filter(Boolean));
+  try {
+    await parcel.put(keepState());
+    sessionStorage.setItem('interchange.sites', JSON.stringify(sites));
+    location.reload();
+  } catch {
+    parcel.take().catch(() => {});
+    app.flash =
+      'This browser does not let the page keep your files during a reload, so the pictures cannot be loaded. Save them and add them here.';
+    renderAll();
+  }
+}
+/** After that reload: opens the files again, fetches their pictures, and gives the permission back. */
+async function finishWebLoad() {
+  const got = new Map();
+  let texts;
+  try {
+    const state = await parcel.take().catch(() => null);
+    if (state) {
+      app.flash = 'Loading the pictures…';
+      await restoreState(state);
+      texts = await fetchPictures(got);
+    }
+  } finally {
+    closeNetwork();
+  }
+  app.flash = texts ? null : 'The browser did not keep your files during the reload. Open them again, and add the pictures by hand.';
+  if (!texts) return renderAll();
+  dropJoint();
+  for (const f of texts) {
+    const own = f.src.info.remote.filter(u => got.has(u));
+    for (const u of own) f.src.web.set(u, got.get(u));
+    if (own.length) await readAgain(f);
+  }
+  renderAll();
+  if (app.sel === 'all' && app.allTarget) showAll();
+  say(`${plural(got.size, 'picture')} loaded.${webFailed.size ? ` ${webFailed.size} could not be loaded.` : ''}`);
+}
+/** Fetches the pictures that the open texts name on the web into `got`, and returns those texts. */
+async function fetchPictures(got) {
+  const texts = ready().filter(f => f.src.info.remote?.length);
+  const loading = sideBySide(6);
+  for (const url of uniq(texts.flatMap(f => f.src.info.remote)).filter(siteOf))
+    await loading.add(async () => {
+      try {
+        const r = await fetch(webAddress(url), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000) });
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        if (!r.ok || !sniffImage(bytes)) throw new Error('No picture');
+        got.set(url, bytes);
+      } catch {
+        webFailed.add(url);
+      }
+    });
+  await loading.end();
+  return texts;
+}
+/** Takes back the permission to fetch. Policies add up, and the strictest one counts. */
+function closeNetwork() {
+  const policy = document.createElement('meta');
+  policy.httpEquiv = 'Content-Security-Policy';
+  policy.content = "connect-src 'none'";
+  document.head.append(policy);
 }
 
 /* ---------- opening files ---------- */
 
-/** Opens files and shows them. Files that cannot be opened appear in the list with the reason. */
-async function addFiles(list) {
+/**
+ * Opens files and shows them. Files that cannot be opened appear in the list with the reason. Pictures that an open text was waiting
+ * for go into that text. Returns the new entries of the list. prepare(source) is called before a file is read.
+ */
+async function addFiles(list, { prepare } = {}) {
   list = [...list].filter(Boolean);
-  if (!list.length) return;
+  if (!list.length) return [];
   const failed = [];
   const say1 = $('say');
   say1.textContent = 'Opening files';
@@ -157,8 +434,23 @@ async function addFiles(list) {
   } catch (e) {
     failed.push([list[0].name || 'File', e]);
   }
-  if (sources.languages) {
-    const names = listed(sources.languages);
+  const { languages } = sources;
+  sources.forEach(s => prepare?.(s));
+  // pictures for texts that are open already, and open pictures for new texts
+  const { given, used } = pairFiles(
+    ready().map(f => f.src),
+    sources,
+  );
+  sources = sources.filter(s => !used.includes(s));
+  const older = app.files.filter(f => f.src && !f.target);
+  const earlier = pairFiles(
+    sources,
+    older.map(f => f.src),
+  ).used;
+  app.files = app.files.filter(f => !earlier.includes(f.src));
+  const waiting = app.files.filter(f => given.includes(f.src));
+  if (languages) {
+    const names = listed(languages);
     app.flash = `${names} can now be read in scans. Choose the language in the settings of a scan.`;
     say(app.flash);
   }
@@ -182,10 +474,16 @@ async function addFiles(list) {
       results: new Map(),
     })),
   ];
+  if (waiting.length) {
+    dropJoint();
+    for (const f of waiting) await readAgain(f);
+    if (app.sel === 'all' && app.allTarget) showAll();
+  }
   if (!fresh.length) {
-    if (!sources.languages) say('Nothing in there could be opened.');
+    if (waiting.length) say(`${plural(used.length, 'picture')} added to ${listed(waiting.map(f => f.name))}.`);
+    else if (!languages) say('Nothing in there could be opened.');
     renderAll();
-    return;
+    return [];
   }
   const first = !app.files.length;
   app.files.push(...fresh);
@@ -200,7 +498,7 @@ async function addFiles(list) {
   for (const f of fresh) if (f.src && app.files.includes(f)) await inspect(f);
   if (app.sel === 'all' && app.allTarget) showAll();
   const [one, more] = kept();
-  if (!one) return;
+  if (!one) return [];
   say(
     more
       ? `${plural(kept().length, 'file')} opened. Choose a format.`
@@ -208,6 +506,7 @@ async function addFiles(list) {
         ? `${one.name} opened: ${describe(one.src)}. Choose a format.`
         : one.error || 'This file needs a password.',
   );
+  return kept();
 }
 /** Takes a first look at a file, so that the page can describe it and suggest formats. */
 async function inspect(f) {
@@ -551,8 +850,6 @@ function setOption(id, value) {
 
 /* ---------- saving and copying ---------- */
 
-/** True inside Claude's artifact viewer, where saving goes through the viewer. */
-const HOSTED = !!window.claude;
 /** The viewer's save function: undefined while unknown, null when there is none. */
 let saver;
 /** Settles once it is known whether the viewer can save. */
@@ -830,6 +1127,7 @@ function renderTargets() {
   swap(
     host,
     app.flash && h('p.note', app.flash),
+    askForPictures(files),
     !many && fileNotes(f).map(n => h('p.note', n)),
     best.length > 0 &&
       h(
@@ -1653,7 +1951,13 @@ const view = {
       if (s.pic) blocks.push(para([{ ...s.pic, w: undefined, h: undefined }]));
       if (s.pics) blocks.push(...s.pics.map(p => para([p])));
       if (s.table) blocks.push(s.table);
-      if (s.code) blocks.push({ t: 'code', lang: '', text: s.code });
+      if (s.code)
+        blocks.push({
+          t: 'code',
+          lang: '',
+          text: s.code.map(plain).join('\n'),
+          parts: s.code.flatMap((l, k) => [...(k ? [{ v: '\n' }] : []), ...l]),
+        });
       const part = harmless(new DOMParser().parseFromString(await one(blocks), 'text/html').body);
       part.querySelectorAll('img').forEach(i => {
         i.removeAttribute('width');
@@ -2104,6 +2408,9 @@ const CREDITS = [
   ['libheif', 'iPhone photos', 'LGPL 3.0, used unchanged', 'https://github.com/strukturag/libheif'],
   ['UTIF2', 'TIFF pictures', 'MIT', 'https://github.com/photopea/UTIF.js'],
   ['marked', 'Markdown', 'MIT', 'https://github.com/markedjs/marked'],
+  ['Mermaid', 'diagrams', 'MIT', 'https://github.com/mermaid-js/mermaid'],
+  ['highlight.js', 'colours for code', 'BSD 3-clause', 'https://highlightjs.org'],
+  ['gemoji', 'emoji names', 'MIT', 'https://github.com/wooorm/gemoji'],
   ['Temml', 'formulas', 'MIT', 'https://temml.org'],
   ['js-yaml', 'YAML', 'MIT', 'https://github.com/nodeca/js-yaml'],
   ['smol-toml', 'TOML', 'BSD 3-clause', 'https://github.com/squirrelchat/smol-toml'],
@@ -2222,9 +2529,11 @@ const SAMPLES = [
 /* ---------- starting up ---------- */
 
 /** Phones and tablets grey out the types they do not know, so there any file can be chosen. */
-const pickFiles = accept => {
+const pickFiles = (accept, { folder = false, then = addFiles } = {}) => {
   const p = $('picker');
-  p.accept = matchMedia('(pointer:coarse)').matches ? '' : accept || ACCEPT;
+  p.webkitdirectory = folder;
+  p.onchange = () => then(p.files);
+  p.accept = folder || matchMedia('(pointer:coarse)').matches ? '' : accept || ACCEPT;
   p.value = '';
   p.click();
 };
@@ -2352,28 +2661,18 @@ const typedFile = (text, html) => {
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => {
     let room = 2e6;
-    return {
-      prefs: app.prefs,
-      files: ready()
-        .filter(f => (room -= f.src.size) > 0)
-        .map(f => ({ name: f.name, data: bytesToB64(f.src.bytes), target: f.target, chosen: f.chosen })),
-    };
+    const state = keepState();
+    const text = ([name, bytes]) => [name, bytesToB64(bytes)];
+    state.files = state.files
+      .filter(f => (room -= f.bytes.length + sum(f.beside.map(x => x[1].length))) > 0)
+      .map(f => ({ ...f, bytes: bytesToB64(f.bytes), beside: f.beside.map(text), web: [] }));
+    return state;
   });
-  hot?.ready?.(async s => {
-    if (!s?.files?.length || app.files.length) return;
-    Object.assign(app.prefs, s.prefs || {});
-    await addFiles(s.files.map(f => ({ name: f.name, bytes: b64ToBytes(f.data) })));
-    app.files.forEach(f => {
-      const old = s.files.find(x => x.name === f.name);
-      if (old && f.state === 'ready') {
-        f.chosen = old.chosen || {};
-        if (old.target) {
-          f.target = old.target;
-          start(f);
-        }
-      }
-    });
-    renderAll();
+  hot?.ready?.(state => {
+    if (!state?.files?.[0]?.beside) return;
+    const bytes = ([name, data]) => [name, b64ToBytes(data)];
+    restoreState({ ...state, files: state.files.map(f => ({ ...f, bytes: b64ToBytes(f.bytes), beside: f.beside.map(bytes) })) });
   });
+  if (globalThis.allowedSites?.length) finishWebLoad();
   document.documentElement.dataset.ready = 'yes';
 }

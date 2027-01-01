@@ -74,6 +74,8 @@ function cssLookup(doc) {
     'white-space',
     'break-before',
     'page-break-before',
+    'break-after',
+    'page-break-after',
     'font-family',
     'list-style-type',
   ];
@@ -222,7 +224,10 @@ class HtmlReader {
         const display = css('display');
         if (n.hidden || display === 'none' || css('visibility') === 'hidden') continue;
         if (this.env.mainOnly && n.matches(HTML_CHROME) && !n.querySelector('h1')) continue;
-        if (/page/.test(css('break-before')) || /always|page/.test(css('page-break-before'))) {
+        const breakBefore = /page/.test(css('break-before')) || /always|page/.test(css('page-break-before'));
+        // an empty element that only ends the page
+        const breakAfter = /page/.test(css('break-after')) || /always|page/.test(css('page-break-after'));
+        if (breakBefore || (breakAfter && !n.textContent.trim() && !n.querySelector('img'))) {
           flush();
           out.push({ t: 'page' });
         }
@@ -261,6 +266,11 @@ class HtmlReader {
         if (tag === 'mjx-container') {
           const math = n.querySelector('math');
           if (math) formula(mathmlToTex(math), n.getAttribute('display') === 'true');
+          continue;
+        }
+        if (n.dataset?.toc !== undefined) {
+          flush();
+          out.push({ t: 'toc' });
           continue;
         }
         if (n.dataset?.note !== undefined) {
@@ -325,7 +335,7 @@ class HtmlReader {
           case 'blockquote': {
             flush();
             const b = this.children(n, mm, inner);
-            if (b.length) out.push({ t: 'quote', blocks: b });
+            if (b.length) out.push({ t: 'quote', blocks: b, ...(CALLS[n.dataset.call] ? { call: n.dataset.call } : {}) });
             break;
           }
           case 'img':
@@ -711,7 +721,10 @@ class HtmlReader {
       const k = parseFloat(v);
       return k > 0 && !/%/.test(v) ? k : undefined;
     };
-    const w = px(n.getAttribute('width') || css('width') || n.style?.width || '');
+    // a share of the page is taken from the width of a usual text column; in a cell there is no telling
+    const share = /^(\d+(?:\.\d+)?)%$/.exec(n.getAttribute('width') || n.style?.width || '')?.[1];
+    const w =
+      share && share < 100 && !n.closest('td,th') ? share * 6.6 : px(n.getAttribute('width') || css('width') || n.style?.width || '');
     const h = px(n.getAttribute('height') || css('height') || n.style?.height || '');
     if (tag === 'svg') {
       if ((w && w <= 32) || n.getAttribute('aria-hidden') === 'true') return null;

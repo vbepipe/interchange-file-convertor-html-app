@@ -97,6 +97,8 @@ const median = a => {
 };
 /** A count with its noun: "1 page", "1,200 rows". */
 const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many || one + 's'}`;
+/** A list in words: "tables, links and pictures". */
+const listed = a => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
 
 /** Gives the browser a chance to paint between heavy steps. */
 const breathe = (() => {

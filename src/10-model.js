@@ -10,7 +10,8 @@
  *                  { t: 'p', c, align? }                      paragraph
  *                  { t: 'list', ordered, start, items: [{ blocks, checked? }] }
  *                  { t: 'table', head, rows: [[cell]], align?, widths?, caption? }
- *                  { t: 'code', lang, text }   { t: 'quote', blocks }
+ *                  { t: 'code', lang, text, parts?, drawing? }
+ *                  { t: 'quote', blocks, call? }
  *                  { t: 'math', tex }          { t: 'hr' }          { t: 'page' }
  *          cell    { blocks, span?, rspan?, align?, bg? }
  *          c       a list of inline pieces:

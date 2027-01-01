@@ -606,6 +606,33 @@ textarea {
 .note b {
   font-weight: 800;
 }
+.needs > * + * {
+  margin-top: 8px;
+}
+.needs .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.needs .alt {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-color: #000;
+  color: #000;
+}
+.needs .alt:hover {
+  background: #000;
+  color: #fff;
+}
+.needs p {
+  overflow-wrap: anywhere;
+}
+.needs ul {
+  padding-left: 20px;
+}
+.needs a {
+  color: #000;
+}
 .to h3,
 .out h3 {
   font-size: 16px;

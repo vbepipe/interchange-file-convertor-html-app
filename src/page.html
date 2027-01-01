@@ -8,8 +8,19 @@
 if (!window.claude) {
   const policy = document.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
+  // Pictures that a document names on the web are only loaded when the person asks for it. The page then reloads with the list of
+  // their sites, which is good for this one time. loadFromWeb() in 70-app.js writes it.
+  let sites = [];
+  try {
+    sites = JSON.parse(sessionStorage.getItem('interchange.sites')) || [];
+    sessionStorage.removeItem('interchange.sites');
+  } catch {
+    // no storage in this window
+  }
+  window.allowedSites = sites.filter(site => /^https:\/\/[a-z\d.-]+(:\d+)?$/i.test(site)).slice(0, 100);
+  const connect = window.allowedSites.length ? `; connect-src ${window.allowedSites.join(' ')}` : '';
   policy.content =
-    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'none'; base-uri 'none'";
+    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'none'; base-uri 'none'" + connect;
   document.head.append(policy);
 }
 </script>
@@ -109,7 +120,7 @@ if (!window.claude) {
     <div class="wrap">
       <h2 id="limits-title">What to know before you rely on a result</h2>
       <dl class="facts">
-        <div><dt>Your files</dt><dd>They are read and converted in the page itself. To see for yourself, disconnect from the internet and convert one. Pictures that a document only links to are not fetched either.</dd></div>
+        <div><dt>Your files</dt><dd>They are read and converted in the page itself. To see for yourself, disconnect from the internet and convert one. Pictures on websites are only fetched when you ask for it, and the page names the sites first.</dd></div>
         <div><dt>PDF to Word, Markdown or Excel</dt><dd>A PDF stores where each word sits, not paragraphs or tables. The page works those out again. Expect clean text you can edit rather than a copy of every page, and look over complicated tables.</dd></div>
         <div><dt>Scans and photos</dt><dd>Words are read with OCR on your device. Clear print works well; handwriting does not. English is built in. For another language, drop its <code>.traineddata</code> file from the Tesseract project onto this page.</dd></div>
         <div><dt>Word to PDF</dt><dd>The text is set again in a clean layout with built-in fonts. When the exact pages matter, such as a signed contract, use Save as PDF in Word itself.</dd></div>
