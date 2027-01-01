@@ -60,6 +60,7 @@ One workbook with orders: codes with zeros in front, dates in several formats, c
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `message.eml`, `message.msg` | sender, date, a formatted text, an attachment. The second is in Outlook’s format and was made with SheetJS |
 | `minutes.txt`                | plain text with a heading in capitals, wrapped lines, nested lists, and columns made of spaces             |
+| `handbook.md` | everything that people write in Markdown beyond the basics: a diagram, call-outs, coloured code, a table of contents, emoji names, page breaks. One picture is missing on purpose |
 | `languages.md`               | Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai, Vietnamese, Greek, Russian and emoji               |
 | `study.ipynb`                | a Jupyter notebook with a formula and a printed result                                                     |
 | `chart.*`                    | one drawing in eight picture formats; made with Pillow, the HEIC file with `heif-enc`                      |
