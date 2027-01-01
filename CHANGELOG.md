@@ -6,6 +6,28 @@ What changed for the people who use the page, newest first. [Maintenance](docs/m
 
 Nothing so far.
 
+## 1.1.0 – 2027-01-01
+
+Markdown comes out the way its authors see it, with its pictures.
+
+### Fixed
+
+- **Pictures in Markdown, web pages and notebooks** were only found when they were dropped in the same moment as the text. They can now come later or earlier, and the result is made again.
+- **Names of pictures** with spaces, brackets, other capitals, accents from a Mac or folders in the way of Windows were not recognised, and neither were Obsidian’s `![[picture.png]]` and sizes such as `=300x200`.
+- **Pictures in table cells** were cut off in OpenDocument and Rich Text when the column was narrow, and missing in slides.
+- **Merged heading cells** lost their height on web pages when they reached into the body of the table.
+- Long lines of code were cut off when a web page was printed.
+- Code on a shaded ground in a PDF was sometimes taken for a drawing, so its words were missing in the result.
+
+### Added
+
+- The page lists the pictures that are missing and has buttons to add them or their folder. The result also says which ones are not in it.
+- Pictures on websites can be loaded, after a question and from the named sites only.
+- Mermaid diagrams are drawn, and code gets colours.
+- Call-outs keep their kind and colour, as GitHub, Obsidian, Docusaurus and MkDocs write them.
+- `[TOC]`, emoji names, definition lists, `math` blocks, page breaks, names and sizes in braces, and page links of Obsidian.
+- Emoji keep their colours in PDFs.
+
 ## 1.0.0 – 2026-12-28
 
 The first version with a number. It opens 45 formats and saves 32, in one HTML file that works without a network.

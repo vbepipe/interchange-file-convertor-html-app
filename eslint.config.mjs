@@ -21,6 +21,9 @@ const engines = {
   initSqlJs: 'readonly',
   libheif: 'readonly',
   marked: 'readonly',
+  emojiNames: 'readonly',
+  hljs: 'readonly',
+  mermaid: 'readonly',
   temml: 'readonly',
   TesseractCore: 'readonly',
 };

@@ -8,7 +8,7 @@ Look for the message you see, or for what went wrong. If nothing here helps, [re
 
 **“This page needs JavaScript…”** The program you opened it with only shows a preview: a mail program, a file manager, or the Files app on a phone. Save the file and open it in a browser, or open the page from a website.
 
-**“This copy of the page is missing a part it needs.”** The download stopped halfway. The complete file is larger than 9 MB. Download it again.
+**“This copy of the page is missing a part it needs.”** The download stopped halfway. The complete file is larger than 11 MB. Download it again.
 
 **The page is plain text full of code.** GitHub shows a file’s source. Use “Download raw file” on its page, then open the saved file.
 
@@ -64,7 +64,10 @@ A PDF only stores where each word stands. The page works out the paragraphs, hea
 
 - **The pages look different from Word’s.** Documents are set again in a layout of their own. For an exact copy, use Save as PDF in Word.
 - **Headers, footers or comments are missing.** They are not carried over. The page says so under “Not kept”.
-- **A picture is missing.** The page mentions pictures that are stored beside the file, or on a website. Drop the first kind together with the file. The second kind stays a link, because the page downloads nothing.
+- **Pictures are missing.** A Markdown file or web page does not contain its pictures. It only names them, and a browser may not fetch files from your device by itself. The page lists the missing ones above the formats: choose “Add the pictures” or “Add their folder”. The result is then made again.
+- **“None of the missing pictures was among the chosen files.”** The names have to match. Folders and capitals do not matter.
+- **Pictures on a website could not be loaded.** Many sites do not let other pages read their pictures. Open the link, save the picture, and add it. In Claude’s viewer this is the only way; the saved page can load them.
+- **A diagram stayed text.** There is a mistake in it, and the note above the result says where. Only Mermaid diagrams are drawn.
 - **Word opens the file in Protected View.** Windows does that with every downloaded file. Choose “Enable Editing”.
 
 ## Saving and copying

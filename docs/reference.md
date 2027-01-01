@@ -7,6 +7,7 @@ Everything that the source files share with each other, in the order of the file
 - [00-base.js](#00-basejs): Helpers
 - [10-model.js](#10-modeljs): The shared models
 - [15-math.js](#15-mathjs): Formulas
+- [16-code.js](#16-codejs): Code, diagrams and call-outs
 - [20-read-html.js](#20-read-htmljs): Reader: web pages
 - [21-read-text.js](#21-read-textjs): Readers: Markdown, plain text and notebooks
 - [22-read-docx.js](#22-read-docxjs): Reader: Word
@@ -49,6 +50,7 @@ Everything that the source files share with each other, in the order of the file
 - `pad2(n)`: A number with at least two digits, for times.
 - `median(a)`: The middle value of a list, or 0 when it is empty.
 - `plural(n, one, many)`: A count with its noun: "1 page", "1,200 rows".
+- `listed(a)`: A list in words: "tables, links and pictures".
 - `breathe`: Gives the browser a chance to paint between heavy steps.
 - `lastBreath`: When the page last had a chance to paint (see maybeBreathe).
 - `maybeBreathe()`: Calls breathe() at most every 40 ms, so that it can sit inside tight loops.
@@ -169,6 +171,20 @@ Everything that the source files share with each other, in the order of the file
 - `mathEngine()`: Loads the TeX engine only when a document really contains formulas.
 - `mathmlToOmml(mathml)`: MathML (as made by the TeX engine) to Word's own formula markup, so formulas stay editable.
 
+## 16-code.js
+
+**Code, diagrams and call-outs.** Gives code its colours, draws Mermaid diagrams, and knows the kinds of call-outs. Markdown uses all three, and so do notebooks and web pages. [Open the file](../src/16-code.js)
+
+- `CODE_INK`: The ink for each kind of word in code. Every colour is readable on the grey behind code.
+- `INK_OF`: The same by the class names of highlight.js.
+- `colourCode(doc)`: Colours the code blocks of a document whose language is known, as `parts`: pieces of the text, some with a colour.
+- `codeLines(b)`: The lines of a code block, each a list of text pieces for a writer. Tabs become four spaces.
+- `drawDiagrams(doc)`: Draws the Mermaid diagrams of a document. A block that was drawn gets `drawing`, a picture. One with a mistake in it stays code, and doc.undrawn says why.
+- `withDrawings(doc)`: A document in which every drawn diagram is a picture instead of code.
+- `CALLS`: The kinds of call-outs that GitHub knows, with their names and colours.
+- `CALL_NAMES`: What other programs call the same kinds.
+- `callKind(word)`: The kind of a call-out from the word a file uses, or nothing.
+
 ## 20-read-html.js
 
 **Reader: web pages.** Reads HTML into a document. Markdown, e-books, mail, saved pages, notebooks and pasted text go through it too. [Open the file](../src/20-read-html.js)
@@ -200,7 +216,11 @@ Everything that the source files share with each other, in the order of the file
 **Readers: Markdown, plain text and notebooks.** Reads Markdown, finds the structure of plain text, and reads Jupyter notebooks. [Open the file](../src/21-read-text.js)
 
 - `githubSlug(s)`: The anchor name that GitHub gives a heading.
-- `docFromMarkdown(text, env)`: Reads Markdown: GitHub's dialect plus front matter, footnotes, formulas, ==marks==, H~2~O and x^2^. Goes through HTML, so raw HTML inside it works too.
+- `braces(s)`: Settings after a picture or a heading, as in `{width=50%}` or `{#name .class}`. Returns {id, width, height}.
+- `applyBraces(d)`: Applies settings in braces to the pictures and headings they follow, and takes them out of the text.
+- `PICTURE_NAME`: Names that can only mean a picture.
+- `imageTag(src, alt, size)`: A picture as HTML. A size such as `300`, `300x200` or `50%` is optional.
+- `docFromMarkdown(text, env)`: Reads Markdown: GitHub's dialect plus front matter, footnotes, formulas, ==marks==, H~2~O and x^2^, call-outs, definition lists, emoji names, [TOC], page breaks, and the picture and page links of Obsidian. Goes through HTML, so raw HTML inside it works too.
 - `looksLikeMarkdown(t)`: Enough Markdown signs in a .txt file to treat it as Markdown.
 - `BULLET`: Signs that start a bullet in plain text.
 - `NUMBER`: Numbers and letters that start a list item in plain text.
@@ -362,6 +382,7 @@ Everything that the source files share with each other, in the order of the file
 - `PUA`: Private characters that symbol fonts use for bullets and signs, and what they show.
 - `fixGlyphs(s)`: Replaces private characters and drops control characters and soft hyphens.
 - `readPdfPage(src, n, { pictures })`: One page's raw material: text pieces, drawn lines, pictures and links, in top-down page coordinates.
+- `wholeBoxes(fills)`: Shading behind text is often drawn line by line. Strips of one colour and width that touch each other count as one box.
 - `findDrawings(pg, taken)`: Groups drawn shapes into charts and diagrams, leaving out table lines, underlines and shaded text boxes.
 - `pdfImageCanvas(o, lib)`: A decoded PDF picture as a canvas.
 - `encodePicture(c, max)`: Photographs become JPEG; drawings, screenshots and anything see-through become PNG.
@@ -436,6 +457,7 @@ Everything that the source files share with each other, in the order of the file
 **Writers: HTML, Markdown and plain text.** Also numbers footnotes and headings for all the other writers. [Open the file](../src/40-write-text.js)
 
 - `anchorsOf(doc)`: Gives every heading a stable id and maps the document's own anchors onto those ids.
+- `fillContents(doc)`: Puts a list of links to the headings where a document asks for a table of contents. The title above it and small headings stay out.
 - `noteOrder(doc)`: Footnotes in the order they are first mentioned.
 - `nestMarks(runs, order, leaf, wrap)`: Turns flat runs into nested formatting, always putting the longest-lasting mark on the outside.
 - `PAGE_CSS`: The style sheet of a finished web page made by writeHtml.
@@ -451,7 +473,7 @@ Everything that the source files share with each other, in the order of the file
 
 **Writer: Word.** Writes .docx with real styles, lists, footnotes and formulas. Also prepares pictures, column widths and page sizes for the other writers. [Open the file](../src/41-write-docx.js)
 
-- `preparePictures(doc, { allow, max, jpegOnly, links })`: Makes sure each picture is in a format the target can hold, cropped as the source showed it, and no larger than needed. Works on a copy of the nodes.
+- `preparePictures(doc, { allow, max, jpegOnly, links, diagrams })`: Makes sure each picture is in a format the target can hold, cropped as the source showed it, and no larger than needed. Works on a copy of the nodes.
 - `isRtl(s)`: True when a text runs from right to left, judged by its first letter.
 - `columnWeights(t, cols, grid)`: Relative column widths from what the cells hold: long text gets more room, numbers just enough.
 - `splitWideTables(doc, max, app, note)`: Cuts tables with more than `max` columns into several, each starting with the first column again. Word cannot even open a file with a table of more than 63 columns.
@@ -608,15 +630,23 @@ Everything that the source files share with each other, in the order of the file
 - `detectFormat(b, name)`: Works out what a file really is from its contents; the name only breaks ties.
 - `looksLikeLines(t)`: True when a text starts with one JSON object per line.
 - `sourceSeq`: The number given to the last opened file.
+- `pathKey(path)`: A path in a form that can be compared: / between folders, no drive letter, no difference between capitals or between ways to write é.
+- `fileName(path)`: The last part of a path.
+- `namesPictures(fmt)`: Formats whose text can name pictures beside it.
+- `class Beside`: Files that came along with a text. Finds the one that the text means, even when folders, capitals or separators differ.
+  - `find(from, ref)`: The bytes of the file that the text at `from` calls `ref`, or null.
 - `class Source`: One chosen file. Parsing happens on first use and is remembered per set of reading options.
   - `patience`: How long the first look at a PDF may take, in seconds. More than a thousand real ones took two at most.
   - `once(key, make)`: Does something once and remembers the result. When it is under way for another conversion, this one waits for it too. If that one is stopped, the work begins again for this one.
   - `text`: The file as text, in the encoding that was found or chosen.
+  - `resolve(ref)`: The bytes of a picture or style sheet that the text of this file names, or null.
+  - `mentions(name)`: Whether the text of this file names a file, whatever folder it gives.
   - `inspectPdf()`: Looks at the first pages of a PDF: is there text, or is it a scan?
   - `inspect(cx)`: A quick look, so the page can describe the file and suggest what to do.
   - `pdf()`: The PDF, opened.
   - `picture()`: The picture, decoded: one frame, or several for TIFF.
   - `doc(o, cx)`: The file as a document.
+  - `readDoc(o, env)`: Reads the document out of a file, whatever its format.
   - `book(o, cx)`: The file as a workbook. Documents give their tables.
   - `data(o, cx)`: The file as data.
   - `canvases(o, cx)`: Pages or pictures as canvases, one at a time to keep memory low.
@@ -647,6 +677,7 @@ Everything that the source files share with each other, in the order of the file
 - `optionsFor(src, target)`: The options worth showing for one source and target.
 - `optionDefault(id, src, target)`: The starting value of a setting for one source and target.
 - `settle(src, target, chosen)`: Fills in defaults and maps option names to what the readers and writers expect.
+- `showsPictures(target)`: Whether the pictures of a document are part of what this format shows.
 - `missingParts(src, target)`: What could not be read from a file, in sentences, so that nothing is left out silently.
 - `describeFiles(files, target)`: Adds the media type and the size to the files that a conversion made.
 - `convert(src, target, chosen, { progress, signal })`: Runs one conversion. Returns the files made, plus notes worth telling the person.
@@ -655,6 +686,7 @@ Everything that the source files share with each other, in the order of the file
 - `combine(sources, target, chosen, cx)`: Several files as one: pages in turn, or one sheet per file. `chosen` holds the settings, or is a function that gives them for each source. The result also carries what the preview shows, as `src` or `book`.
 - `canCombine(sources, target)`: Whether these files can be joined into one result.
 - `servesPage(name)`: Style sheets and scripts. When the web page that uses them is opened with them, they are part of it and not files to convert.
+- `pairFiles(texts, others)`: Gives pictures and style sheets to the texts that name them. Returns the texts that got something, and the pictures that are now part of a text.
 - `openFiles(list, { onError })`: Turns dropped files into sources: unpacks archives, and pairs pictures and style sheets with the text that uses them.
 - `openForScript(files)`: Opens one file or several for a script. The first one that cannot be read stops everything.
 
@@ -667,7 +699,6 @@ Everything that the source files share with each other, in the order of the file
 - `swap(host, ...nodes)`: Replaces what is inside `host`, keeping the keyboard focus on the element with the same id.
 - `say(text)`: Announces a message to screen readers.
 - `upper(s)`: Text with a capital first letter.
-- `listed(a)`: A list in words: "tables, links and pictures".
 - `badge(id)`: The coloured label of a format, such as DOCX.
 - `WHY`: What each result is for, in a few words.
 - `why(target, src)`: The same, worded for the file at hand: pages of a document turned into pictures get their own wording.
@@ -677,7 +708,22 @@ Everything that the source files share with each other, in the order of the file
 - `chosenFor(f)`: The settings that apply to a file: remembered ones first, then its own.
 - `describe(src)`: A few words about a file: pages, rows or words.
 - `fileNotes(f)`: Things about a file that change what a person should expect from any conversion.
-- `addFiles(list)`: Opens files and shows them. Files that cannot be opened appear in the list with the reason.
+- `webFailed`: Addresses that could not be loaded, so that the page does not offer it again.
+- `HOSTED`: True in Claude's artifact viewer, which lets no page load anything from the web.
+- `webAddress(url)`: Where to fetch a picture from: a picture's page on GitHub leads to the picture itself.
+- `siteOf(url)`: The site of an address, or an empty text when it is no address.
+- `askForPictures(files)`: Asks for the pictures that the texts name and the page does not have.
+- `readAgain(f)`: Reads a text again after its pictures arrived, and repeats its conversion.
+- `addPictures(list)`: Adds chosen files only as pictures of the texts that are open. Everything else in a folder is ignored.
+- `keepState()`: Everything that has to survive a reload: the files with their pictures, and what was chosen for them.
+- `restoreState(state)`: Opens the files of keepState() again and repeats their conversions.
+- `parcel`: The files while the page reloads, in the browser's own storage. They are taken out again at once.
+  - `store(work)`: Runs one piece of work on the storage.
+- `loadFromWeb()`: Reloads the page with permission to fetch from the sites of the missing pictures. The first script in page.html reads the list.
+- `finishWebLoad()`: After that reload: opens the files again, fetches their pictures, and gives the permission back.
+- `fetchPictures(got)`: Fetches the pictures that the open texts name on the web into `got`, and returns those texts.
+- `closeNetwork()`: Takes back the permission to fetch. Policies add up, and the strictest one counts.
+- `addFiles(list, { prepare })`: Opens files and shows them. Files that cannot be opened appear in the list with the reason. Pictures that an open text was waiting for go into that text. Returns the new entries of the list. prepare(source) is called before a file is read.
 - `inspect(f)`: Takes a first look at a file, so that the page can describe it and suggest formats.
 - `messageOf(e)`: Any error as a sentence for the person. Unexpected errors also go to the browser's console.
 - `dropJoint()`: Drops the joined result, because the list of files has changed.
@@ -705,7 +751,6 @@ Everything that the source files share with each other, in the order of the file
 - `keepPrefs()`: Remembers the settings in this browser. Nothing about the files is stored.
 - `later`: The timer that waits for typing to pause.
 - `setOption(id, value)`: Applies a changed setting and converts again.
-- `HOSTED`: True inside Claude's artifact viewer, where saving goes through the viewer.
 - `saver`: The viewer's save function: undefined while unknown, null when there is none.
 - `saverReady`: Settles once it is known whether the viewer can save.
 - `HOSTED_TYPES`: The file types that the viewer can save. Others travel inside a ZIP.
@@ -762,5 +807,5 @@ Everything that the source files share with each other, in the order of the file
 - `CREDITS`: The libraries and typefaces inside the page.
 - `SAMPLE_REPORT`: The text of the sample report.
 - `SAMPLES`: The sample files, made by the converter itself when they are opened.
-- `pickFiles(accept)`: Phones and tablets grey out the types they do not know, so there any file can be chosen.
+- `pickFiles(accept, { folder, then })`: Phones and tablets grey out the types they do not know, so there any file can be chosen.
 - `typedFile(text, html)`: Pasted or typed text as a file, with its format worked out from the contents.

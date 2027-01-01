@@ -110,6 +110,13 @@ What does not work today, although somebody might expect it. Most of it is also 
 - Cell colours, charts, macros and pivot tables of workbooks are not carried over.
 - Numbers files made by other software than Apple’s are often not readable.
 
+### Pictures that a text names
+
+- The page cannot fetch them from the device by itself. Browsers do not allow it, and there is no setting for it.
+- Pictures on websites need a click, and the website must allow other pages to read them. Many do not. Claude’s viewer does not allow it at all.
+- A name without its ending, such as `![plan](plan)` for `plan.png`, is not recognised.
+- Only Mermaid diagrams are drawn. PlantUML, Graphviz and others stay code.
+
 ### Results
 
 - PDFs are set again, never copied. There is no way to join or split PDFs without changing their pages.

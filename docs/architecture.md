@@ -20,7 +20,7 @@ This page explains how Interchange is built and why. Read it before changing any
 
 ## The idea in one minute
 
-Interchange is one HTML file of about 9 MB. It contains the interface, the code that reads and writes the formats, and twelve open-source libraries. There is no server.
+Interchange is one HTML file of about 11 MB. It contains the interface, the code that reads and writes the formats, and fifteen open-source libraries. There is no server.
 
 Every file is read into one of three **shared models**: a document, a workbook, or data. Every result is written from one of these models. A reader does not know what its result will become, and a writer does not know where its input came from. So a new reader gives a whole row of new conversions, and a new writer a whole column.
 
@@ -79,7 +79,7 @@ flowchart TB
     core["Formats and conversions<br>60-formats.js"]
     readers["Readers<br>20 to 34"]
     writers["Writers<br>40 to 47"]
-    model["Shared models and formulas<br>10-model.js, 15-math.js"]
+    model["Shared models and formulas<br>10-model.js, 15-math.js, 16-code.js"]
     base["Helpers, engine loader, workers, ZIP, XML<br>00-base.js"]
   end
   packs[("Engines, compressed<br>pk- blocks")]
@@ -142,7 +142,7 @@ sequenceDiagram
 
 Step by step, with the functions to look for:
 
-1. **Opening.** `openFiles` unpacks `.zip` and `.gz`, and asks `detectFormat` what each file really is. The first bytes and the contents decide. The file name only breaks ties, so a CSV file named `.txt` or a JPG named `.png` still works. A `.traineddata` file adds a language for scans. Pictures and style sheets that a Markdown file, web page or notebook in the same drop refers to are paired with it.
+1. **Opening.** `openFiles` unpacks `.zip` and `.gz`, and asks `detectFormat` what each file really is. The first bytes and the contents decide. The file name only breaks ties, so a CSV file named `.txt` or a JPG named `.png` still works. A `.traineddata` file adds a language for scans. `pairFiles` gives pictures and style sheets to the Markdown files, web pages and notebooks that name them. They can also come later: `addFiles` pairs new pictures with texts that are open, and `readAgain` repeats the conversion.
 2. **A source.** Each file becomes a `Source`: its bytes, its format, and its _kind_, which is `pdf`, `doc`, `book`, `data` or `image`. A source reads its file at most once for each set of reading settings, and remembers the result.
 3. **A first look.** `inspect` reads just enough to describe the file: pages, rows, words, whether it is a scan, whether sheets are hidden, whether pictures are missing.
 4. **Suggestions.** `targetsFor` lists what the file can become, the most useful first. `optionsFor` picks the settings that make a difference.
@@ -346,13 +346,14 @@ Something can go wrong in four ways, and each has its own path:
 
 ## Where the page runs
 
-|                 | Opened from disk                                  | On a website         | In Claude’s artifact viewer                                                |
-| --------------- | ------------------------------------------------- | -------------------- | -------------------------------------------------------------------------- |
-| Content policy  | the page’s own                                    | the page’s own       | the viewer’s, which is stricter in other ways; the page leaves its own out |
-| Saving          | an ordinary download                              | an ordinary download | through `window.claude`, only certain types; others travel in a ZIP        |
-| Workers         | from a blob, may load nothing                     | from a blob          | from a blob                                                                |
-| Dropped folders | through file handles in Chrome, entries elsewhere | through entries      | through entries                                                            |
-| Settings        | kept in this browser                              | kept in this browser | kept for this viewer, and carried over when a new version is loaded        |
+|                 | Opened from disk                                  | On a website                  | In Claude’s artifact viewer                                                |
+| --------------- | ------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| Content policy  | the page’s own                                    | the page’s own                | the viewer’s, which is stricter in other ways; the page leaves its own out |
+| Saving          | an ordinary download                              | an ordinary download          | through `window.claude`, only certain types; others travel in a ZIP        |
+| Workers         | from a blob, may load nothing                     | from a blob                   | from a blob                                                                |
+| Dropped folders | through file handles in Chrome, entries elsewhere | through entries               | through entries                                                            |
+| Web pictures    | after a question and a reload                     | after a question and a reload | not possible                                                               |
+| Settings        | kept in this browser                              | kept in this browser          | kept for this viewer, and carried over when a new version is loaded        |
 
 `HOSTED` in `70-app.js` is true in the viewer. The very first script in the page sets the policy, and only when `window.claude` does not exist.
 

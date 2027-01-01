@@ -23,16 +23,16 @@ Interchange opens 45 formats and saves 32. “Watch for” says what gets lost, 
 
 ## Text
 
-| Format           | File names                | Opens | Saves | Good for                                              | Watch for                                 |
-| ---------------- | ------------------------- | ----- | ----- | ----------------------------------------------------- | ----------------------------------------- |
-| Markdown         | .md .markdown .mdown .mkd | yes   | yes   | Notes, documentation, and text for AI tools.          | No fonts, colours or page layout.         |
-| Web page         | .html .htm .xhtml         | yes   | yes   | Publishing on the web, or pasting into a site editor. | Pictures on other websites stay as links. |
-| Plain text       | .txt .text .log           | yes   | yes   | Anything, anywhere. Just the words.                   | All formatting and pictures are dropped.  |
-| LaTeX            | .tex                      |       | yes   | Papers and theses with formulas.                      | Needs a LaTeX program to become a PDF.    |
-| Saved web page   | .mht .mhtml               | yes   |       | Pages saved from Chrome or Edge with their pictures.  |                                           |
-| Jupyter notebook | .ipynb                    | yes   |       | Turning an analysis into a report.                    | Interactive outputs are not kept.         |
-| SRT subtitles    | .srt                      | yes   | yes   | Video players and editors.                            |                                           |
-| WebVTT subtitles | .vtt                      | yes   | yes   | Subtitles for video on websites.                      |                                           |
+| Format           | File names                | Opens | Saves | Good for                                              | Watch for                                                       |
+| ---------------- | ------------------------- | ----- | ----- | ----------------------------------------------------- | --------------------------------------------------------------- |
+| Markdown         | .md .markdown .mdown .mkd | yes   | yes   | Notes, documentation, and text for AI tools.          | No fonts, colours or page layout.                               |
+| Web page         | .html .htm .xhtml         | yes   | yes   | Publishing on the web, or pasting into a site editor. | Pictures on other websites stay as links, unless you load them. |
+| Plain text       | .txt .text .log           | yes   | yes   | Anything, anywhere. Just the words.                   | All formatting and pictures are dropped.                        |
+| LaTeX            | .tex                      |       | yes   | Papers and theses with formulas.                      | Needs a LaTeX program to become a PDF.                          |
+| Saved web page   | .mht .mhtml               | yes   |       | Pages saved from Chrome or Edge with their pictures.  |                                                                 |
+| Jupyter notebook | .ipynb                    | yes   |       | Turning an analysis into a report.                    | Interactive outputs are not kept.                               |
+| SRT subtitles    | .srt                      | yes   | yes   | Video players and editors.                            |                                                                 |
+| WebVTT subtitles | .vtt                      | yes   | yes   | Subtitles for video on websites.                      |                                                                 |
 
 ## Tables
 

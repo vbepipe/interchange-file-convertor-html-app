@@ -35,6 +35,17 @@ style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'non
 
 So even a mistake in the program, or a malicious library, could not send a file through these channels.
 
+### The one exception: pictures from the web
+
+A Markdown file or web page can name pictures on websites. The page never loads them by itself. It names the sites and offers a button. After a click on it:
+
+1. The page puts the open files into the browser’s own storage and reloads, because a policy cannot be relaxed while a page is open.
+2. The first script adds `connect-src` with the sites of these pictures, and nothing else. It deletes the list at once, so the permission is good for one time.
+3. The page takes the files out of the storage again and fetches the pictures, without cookies and without saying where the request comes from.
+4. It adds a second policy with `connect-src 'none'`. Policies add up, so from then on nothing can be fetched again.
+
+The sites learn the internet address of the person and which pictures were asked for, as with any web page. While the pictures are being fetched, the promise above rests on the code for these sites, not on the browser. If that is too much for your use, remove `loadFromWeb` and the lines about `sites` in `page.html`.
+
 In Claude’s artifact viewer, the viewer’s own policy applies instead. It does not allow requests to other servers either.
 
 ## How to check it
@@ -55,9 +66,10 @@ A converter opens files that nobody has checked. These measures keep a harmful o
 | A preview that does something                | Previews of web pages are shown in a frame with `sandbox` and a policy of its own: no scripts, no requests                                                                                                                          |
 | Names and texts that contain markup          | Text enters the page only as text: `h` in `70-app.js` never takes markup. Formulas and slides in previews are markup that the page wrote itself, and `harmless` still takes event handlers and links out of it                      |
 | Links such as `javascript:…`                 | They are removed when a file is read                                                                                                                                                                                                |
-| Pictures that report who opens them          | Pictures on other servers are never loaded, neither in the preview nor for the result                                                                                                                                               |
+| Pictures that report who opens them          | Pictures on other servers are not loaded, neither in the preview nor for the result, unless the person asks for it                                                                                                                  |
 | Archives that unpack to enormous sizes       | Refused above 2 GB, before unpacking                                                                                                                                                                                                |
 | Files that keep a reader busy forever        | Heavy libraries run in workers, and “Stop” ends them, as does taking the file off the list. A PDF whose first pages take more than 30 seconds is given up. Absurd numbers, such as a cell that spans a million columns, are limited |
+| Diagrams made to be enormous                 | Mermaid runs with its strict setting and refuses more than 50,000 characters or 500 connections. Its drawing is only used as a picture                                                                                              |
 | Macros                                       | Never read and never written                                                                                                                                                                                                        |
 | Weaknesses in a library that is written in C | PDF decoders, HEIC, SQLite and Tesseract run as WebAssembly, which cannot reach anything outside its own memory, and in a worker that may not connect                                                                               |
 
@@ -72,6 +84,8 @@ A converter opens files that nobody has checked. These measures keep a harmful o
 ## What is stored
 
 One entry in the browser’s local storage, `interchange.settings`, with preferences such as the page size. No file, no file name, no password. “Clear browsing data” removes it.
+
+Files are stored only for the moment of the reload described above, in the browser’s database `interchange`, and are taken out again right afterwards.
 
 Passwords for PDFs are kept in memory while the file is in the list.
 

@@ -48,7 +48,34 @@ Choose or drop several files, a folder, or a ZIP. Everything in them that the pa
 
 Pictures become one PDF the same way: drop them together, pick PDF, and join them.
 
-**Markdown and web pages with pictures beside them:** drop the text and its pictures together, or the whole folder. The pictures then go into the result. A saved web page also uses its style sheets, so menus and banners that it hides stay out.
+**Markdown and web pages with pictures beside them:** see [the next part](#convert-markdown-with-its-pictures). A saved web page also uses its style sheets, so menus and banners that it hides stay out.
+
+## Convert Markdown with its pictures
+
+A Markdown file does not contain its pictures, it only names them. There are three ways to bring them along:
+
+- **Together.** Drop the text and its pictures at once, or the whole folder, or a ZIP.
+- **Afterwards.** Open the text first. The page lists the pictures that are missing. Choose “Add the pictures” or “Add their folder”, or drop them on the page. The result is made again with them.
+- **From the web.** When pictures are on websites, the page names the sites and offers “Load the pictures”. It then reloads once and fetches them from there and nowhere else. The sites see your internet address and which pictures you load. This does not work in Claude’s viewer, and some sites do not allow it. Save such pictures and add them by hand.
+
+Folders, capitals and the kind of slash do not have to match, only the names.
+
+These also come through, beyond headings, lists, tables and the like:
+
+| In the file                                        | In the result                         |
+| -------------------------------------------------- | ------------------------------------- |
+| ` ```mermaid `                                     | the diagram, as a picture             |
+| ` ```js `, ` ```python ` and about 50 more         | code in colours                       |
+| `$x^2$`, `$$…$$`, ` ```math `                      | formulas, which stay editable in Word |
+| `> [!NOTE]`, `:::tip`, `!!! warning`               | call-outs with a coloured bar         |
+| `[TOC]`, `[[_TOC_]]`                               | a table of contents with links        |
+| `:ship:`                                           | the emoji                             |
+| `[^1]`                                             | footnotes                             |
+| `- [x]`                                            | tick boxes                            |
+| `\newpage`, `<!-- pagebreak -->`                   | a new page                            |
+| `![[picture.png\|300]]`, `{width=50%}`, `=300x200` | the picture in that size              |
+| `[[Page]]`                                         | the name of the page                  |
+| a term, then `: its meaning`                       | a definition list                     |
 
 ## Read scans and photos of text
 
@@ -133,7 +160,7 @@ If a file is too big, convert some of its pages or one sheet at a time.
 
 Everything. The files are read and converted inside the page, and the page is not allowed to contact any server. To see for yourself, disconnect from the internet and convert something.
 
-- Pictures that a document only links to are not downloaded. They stay links.
+- Pictures on websites are only loaded when you ask for it. Otherwise they stay links.
 - The page remembers your settings in the browser, such as the page size. It does not remember files, file names or passwords.
 - A password for a PDF is only used to open that file.
 - Photos lose their camera details, such as the place where they were taken, when they are saved in another picture format. A JPG that is placed in a PDF or another document keeps them.

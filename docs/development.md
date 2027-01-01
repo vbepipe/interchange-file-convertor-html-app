@@ -42,7 +42,7 @@ Any editor will do. `jsconfig.json` tells editors such as VS Code that the files
 | `npm run lint`           | looks for mistakes in code, formatting and Markdown                                                           |
 | `npm run check`          | `lint`, and whether the built page and the generated pages match the source. GitHub runs this on every change |
 | `npm test`               | all tests, in two to four minutes                                                                             |
-| `npm run test:quick`     | reading, fixed mistakes, and the interface, in under a minute                                                 |
+| `npm run test:quick`     | reading, fixed mistakes, Markdown and the interface, in about a minute                                        |
 | `npm run test:write`     | every test file into every format                                                                             |
 | `npm run test:snapshots` | writes down anew what the readers understand. Look at the difference before you commit it                     |
 

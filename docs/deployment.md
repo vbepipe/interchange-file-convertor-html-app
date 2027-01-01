@@ -31,7 +31,7 @@ You need an empty repository. On GitHub choose “New repository”, give it a n
 cd interchange
 git init --initial-branch=main
 git add --all
-git commit -m "Interchange 1.0.0"
+git commit -m "Interchange 1.1.0"
 git remote add origin ADDRESS-OF-THE-REPOSITORY
 git push --set-upstream origin main
 ```
@@ -80,7 +80,7 @@ After a minute the page is at `https://NAME.github.io/REPOSITORY/`. From then on
 
 Copy `dist/interchange.html` to the server, for example as `index.html`. Three things are worth setting:
 
-- **Compression.** With gzip or Brotli, about 7 MB travel instead of 9.8.
+- **Compression.** With gzip or Brotli, about 8 MB travel instead of 11.
 - **Caching.** The page changes only with a new version. `Cache-Control: no-cache` makes browsers ask whether there is one, and costs nothing when there is not.
 - **No policy that is too strict.** The page brings its own content policy. If your server sends one as well, both apply. It has to allow what the page needs:
 

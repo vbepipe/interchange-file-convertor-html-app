@@ -49,7 +49,7 @@ Interchange.formats()
 
 ### `Interchange.version`
 
-The version, such as `'1.0.0'`.
+The version, such as `'1.1.0'`.
 
 ## Names of formats and settings
 

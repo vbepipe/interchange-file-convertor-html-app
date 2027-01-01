@@ -20,7 +20,7 @@ The choices that shaped the project, why they were made, what they cost, and whe
 
 **Why.** People can save the page, send it, and use it without installing anything. It works on computers where nobody may install programs. Nothing can go missing beside it.
 
-**Price.** About 9 MB before anything happens. A browser cannot keep the libraries when only the code changes.
+**Price.** About 11 MB before anything happens. A browser cannot keep the libraries when only the code changes.
 
 **Think again** when the page has to live on a website only, and the first visit has to be quick on slow connections. The engines could then become separate files, and `Packs` is the only place that would change.
 
@@ -36,9 +36,19 @@ The choices that shaped the project, why they were made, what they cost, and whe
 
 **Why.** “Your files stay on your device” is the main reason to use this page instead of a website. A promise that the browser enforces is worth more than one in a text.
 
-**Price.** Languages for scans have to be dropped on the page by hand. Pictures on websites stay links. Nobody learns which errors people meet, unless they report them.
+**Price.** Languages for scans have to be dropped on the page by hand. Nobody learns which errors people meet, unless they report them.
+
+**One exception** since 1.1.0: pictures that a document names on the web, because people asked for them. It is off until somebody clicks, for the named sites only, and for one time. [Security](security.md#the-one-exception-pictures-from-the-web) describes it.
 
 **Think again** only for something that people ask for loudly, and then with a switch that is off at first.
+
+## Diagrams and coloured code inside the page
+
+**Why.** Many Markdown files are written for GitHub, which draws Mermaid diagrams and colours code. Without them, a PDF looks unfinished.
+
+**Price.** Mermaid is the largest single library and adds 1.2 MB. It is only unpacked when a document has a diagram.
+
+**Think again** when the page comes near the 16 MiB that Claude’s viewer accepts.
 
 ## Shared models instead of pairs
 

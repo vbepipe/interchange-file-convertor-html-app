@@ -7,6 +7,7 @@ What each source file does, where to start reading, and what to know before you 
 | [`00-base.js`](#00-basejs)                | helpers, engine loader, workers, ZIP, XML, pictures                          |
 | [`10-model.js`](#10-modeljs)              | the three shared models and the bridges between them                         |
 | [`15-math.js`](#15-mathjs)                | formulas: TeX, MathML and Word’s own                                         |
+| [`16-code.js`](#16-codejs)                | colours for code, Mermaid diagrams, call-outs                                |
 | [`20-read-html.js`](#20-read-htmljs)      | reads web pages, and everything that arrives as HTML                         |
 | [`21-read-text.js`](#21-read-textjs)      | reads Markdown, plain text, notebooks                                        |
 | [`22-read-docx.js`](#22-read-docxjs)      | reads Word                                                                   |
@@ -60,6 +61,16 @@ Formulas travel through the models as TeX. `mathmlToTex` and `ommlToTex` read th
 
 Before you change it: a formula that cannot be understood must come out as its source text. It must never stop a conversion.
 
+### 16-code.js
+
+What Markdown, notebooks and web pages have in common when they talk about code.
+
+- `colourCode` gives each code block `parts`, the same text in coloured pieces. `codeLines` hands them to the writers line by line.
+- `drawDiagrams` turns Mermaid blocks into pictures, and `withDrawings` puts those pictures in place of the code. Markdown keeps the code, because GitHub draws it itself.
+- `CALLS` lists the kinds of call-outs, and `callKind` knows what other programs call them.
+
+Before you change it: `Source.doc()` runs these after every reader. The engines are only loaded when a document has a code block that needs them.
+
 ## Readers
 
 ### 20-read-html.js
@@ -76,7 +87,7 @@ Before you change it: test a Markdown file, an e-book and an email as well, not 
 
 ### 21-read-text.js
 
-- `docFromMarkdown` uses marked for GitHub’s dialect and adds front matter, footnotes, formulas, `==marks==`, `H~2~O`, `x^2^` and call-outs. The HTML that comes out goes through `20-read-html.js`.
+- `docFromMarkdown` uses marked for GitHub’s dialect and adds front matter, footnotes, formulas, `==marks==`, `H~2~O`, `x^2^`, call-outs in four notations, definition lists, emoji names, `[TOC]`, page breaks, sizes in braces, and the links of Obsidian. The HTML that comes out goes through `20-read-html.js`.
 - `docFromText` finds structure in plain text: underlined headings, headings in capitals, bullets, numbers, columns made of spaces, and lines that were wrapped by hand.
 - `docFromNotebook` reads Jupyter notebooks with their saved results.
 
@@ -203,6 +214,8 @@ One function for each format. `typedColumns` finds one type for each column and 
 
 The place where everything meets. [Architecture](architecture.md#formats-routes-and-settings) explains the tables. The functions follow the life of a file: `openFiles`, `detectFormat`, `Source`, `targetsFor`, `optionsFor`, `settle`, `convert`, `guidance`, `combine`. At the end stands `Interchange`, the interface for [scripts](scripting.md).
 
+`Beside` finds the picture or style sheet that a text means, whatever it says about folders and capitals. `pairFiles` decides which files belong to which text.
+
 Before you change it:
 
 - A new setting must only appear where it changes something. `optionsFor` decides that.
@@ -213,6 +226,7 @@ Before you change it:
 
 From top to bottom: helpers for drawing, the state, opening files, running conversions, saving and copying, drawing the columns, previews, the coloured lines, the advice on the page, the samples, and at the very end the event handlers. [Interface](interface.md) describes the design and the wording.
 
+- **`askForPictures`** shows what is missing. `addPictures` takes chosen files, `loadFromWeb` and `finishWebLoad` fetch pictures from websites with a reload in between, and `readAgain` repeats the conversion.
 - `h` builds elements. Text is always text, so a file name can never become markup.
 - `swap` replaces the content of an element and keeps the keyboard focus.
 - `renderAll` and its parts draw from the state in `app`. Change the state first, then draw.

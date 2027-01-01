@@ -40,23 +40,26 @@ A question mark after a name means that the field may be missing.
 | `fromBook?`  | true when it was made from a workbook. Each sheet may then get a page shape of its own                                  |
 | `book?`      | true for e-books, where a page break between chapters matters                                                           |
 | `losses?`    | what the reader had to leave out, as words that `guidance` knows: `toc`, `tracked`, `chart`, `hidden`, `body`           |
+| `undrawn?`   | why some Mermaid diagrams could not be drawn                                                                            |
 | `lostPages?` | numbers of PDF pages that could not be read                                                                             |
 
 ### Blocks
 
 `t` says what a block is.
 
-| `t`     | Is                  | Fields                                                                                                                                                              |
-| ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `h`     | a heading           | `level` 1 to 6, `c`, `align?`. `title: true` marks the title of the document, `slide: true` the title of a slide                                                    |
-| `p`     | a paragraph         | `c`, `align?`: `center`, `right` or `justify`. `caption: true` marks a caption                                                                                      |
-| `list`  | a list              | `ordered`, `start?`, `style?` (`lower-alpha`, `upper-alpha`, `lower-roman`, `upper-roman`), and `items`: `{ blocks, checked? }`. `checked` makes a tick box         |
-| `table` | a table             | `rows`, a list of rows with a list of cells each. `head` is the number of heading rows. `align?` and `widths?` hold a value for each column, and `caption?` a title |
-| `code`  | code                | `lang`, `text`. `output: true` marks what a notebook printed                                                                                                        |
-| `quote` | a quotation         | `blocks`. `notes: true` marks the speaker notes of a slide                                                                                                          |
-| `math`  | a displayed formula | `tex`                                                                                                                                                               |
-| `hr`    | a dividing line     |                                                                                                                                                                     |
-| `page`  | a page break        | `soft: true` when it only comes from how the source is divided. Writers keep soft breaks between sheets, slides and chapters, and skip them elsewhere               |
+| `t`     | Is                  | Fields                                                                                                                                                                    |
+| ------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `h`     | a heading           | `level` 1 to 6, `c`, `align?`. `title: true` marks the title of the document, `slide: true` the title of a slide                                                          |
+| `p`     | a paragraph         | `c`, `align?`: `center`, `right` or `justify`. `caption: true` marks a caption                                                                                            |
+| `list`  | a list              | `ordered`, `start?`, `style?` (`lower-alpha`, `upper-alpha`, `lower-roman`, `upper-roman`), and `items`: `{ blocks, checked? }`. `checked` makes a tick box               |
+| `table` | a table             | `rows`, a list of rows with a list of cells each. `head` is the number of heading rows. `align?` and `widths?` hold a value for each column, and `caption?` a title       |
+| `code`  | code                | `lang`, `text`. `output: true` marks what a notebook printed. `parts` is the same text in coloured pieces, `{ v, color? }`. `drawing` is the picture of a Mermaid diagram |
+| `quote` | a quotation         | `blocks`. `notes: true` marks the speaker notes of a slide. `call` makes it a call-out: `note`, `tip`, `important`, `warning` or `caution`                                |
+| `math`  | a displayed formula | `tex`                                                                                                                                                                     |
+| `hr`    | a dividing line     |                                                                                                                                                                           |
+| `page`  | a page break        | `soft: true` when it only comes from how the source is divided. Writers keep soft breaks between sheets, slides and chapters, and skip them elsewhere                     |
+
+A reader may also leave a block `toc` where a table of contents belongs. `fillContents` turns it into a list of links before anyone else sees it.
 
 Headings and paragraphs can also have `id` or `ids`, the names that links inside the document point to.
 
