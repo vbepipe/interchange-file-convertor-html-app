@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page not found | Interchange</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+        gap: 20px;
+        padding: 24px max(24px, 8vw);
+        box-sizing: border-box;
+        font:
+          18px/1.5 system-ui,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        background: #fff;
+        color: #000;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(36px, 6vw, 64px);
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 0;
+        max-width: 34em;
+      }
+      .rail {
+        display: block;
+        width: min(560px, 100%);
+        height: 26px;
+      }
+      a {
+        justify-self: start;
+        padding: 12px 22px;
+        border-radius: 6px;
+        background: #0a5cff;
+        color: #fff;
+        font-weight: 800;
+        text-decoration: none;
+      }
+      a:hover {
+        background: #000;
+      }
+      a:focus-visible {
+        outline: 3px solid #0a5cff;
+        outline-offset: 3px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0a1230;
+          color: #fff;
+        }
+        a {
+          background: #5b97ff;
+          color: #000;
+        }
+        a:hover {
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="rail" viewBox="0 0 560 26" aria-hidden="true">
+      <path d="M0 13h420" stroke="#0a5cff" stroke-width="10" />
+      <path d="M440 13h120" stroke="#9aa3b5" stroke-width="10" stroke-dasharray="14 12" />
+      <circle cx="420" cy="13" r="9" fill="#fff" stroke="currentColor" stroke-width="5" />
+    </svg>
+    <h1>This line ends here</h1>
+    <p>There is no page at this address. The converter itself is one stop back.</p>
+    <a href="/">Go to the converter</a>
+  </body>
+</html>

@@ -1,0 +1,71 @@
+# Interchange on Apache and on most shared hosting. Needs nothing but this file.
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+ErrorDocument 404 {{BASE}}404.html
+AddDefaultCharset utf-8
+AddCharset utf-8 .js .svg .xml .webmanifest
+AddType text/javascript .js
+AddType application/manifest+json .webmanifest
+AddType font/woff2 .woff2
+AddType application/octet-stream .bin
+
+<IfModule mod_headers.c>
+{{HEADERS}}
+  Header set Cache-Control "no-cache"
+  <FilesMatch "\.[0-9a-f]{10}\.(js|bin|woff2)(\.gz|\.br)?$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <Files "interchange.html">
+    Header set Content-Disposition "attachment"
+  </Files>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # The page only ever reads
+  RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+  RewriteRule ^ - [R=405,L]
+  # Hidden files and the packed copies are nobody's business
+  RewriteCond %{THE_REQUEST} "\.(gz|br)[ ?]" [OR]
+  RewriteCond %{THE_REQUEST} "/\.(?!well-known/)"
+  RewriteRule ^ - [R=404,L]
+  # Everybody to HTTPS. Remove the next three lines if a proxy in front of the server does this.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+  # Sends the packed copies that lie beside the files
+  <IfModule mod_headers.c>
+    RewriteCond %{HTTP:Accept-Encoding} br
+    RewriteCond %{REQUEST_FILENAME}.br -f
+    RewriteRule ^(.+\.(html|js|svg|xml|txt|webmanifest))$ $1.br [L,E=PACKED:br]
+    RewriteCond %{HTTP:Accept-Encoding} gzip
+    RewriteCond %{REQUEST_FILENAME}.gz -f
+    RewriteRule ^(.+\.(html|js|svg|xml|txt|webmanifest))$ $1.gz [L,E=PACKED:gzip]
+    Header set Content-Encoding %{PACKED}e env=PACKED
+    Header set Content-Encoding %{REDIRECT_PACKED}e env=REDIRECT_PACKED
+    Header append Vary Accept-Encoding
+    <FilesMatch "\.html\.(gz|br)$">
+      ForceType "text/html; charset=utf-8"
+    </FilesMatch>
+    <FilesMatch "\.js\.(gz|br)$">
+      ForceType "text/javascript; charset=utf-8"
+    </FilesMatch>
+    <FilesMatch "\.(svg|xml|txt|webmanifest)\.(gz|br)$">
+      ForceType "text/plain; charset=utf-8"
+    </FilesMatch>
+    <FilesMatch "\.svg\.(gz|br)$">
+      ForceType image/svg+xml
+    </FilesMatch>
+    <FilesMatch "\.webmanifest\.(gz|br)$">
+      ForceType application/manifest+json
+    </FilesMatch>
+    <FilesMatch "\.xml\.(gz|br)$">
+      ForceType application/xml
+    </FilesMatch>
+  </IfModule>
+</IfModule>
+<IfModule mod_mime.c>
+  RemoveType .gz .br
+  RemoveEncoding .gz .br
+  RemoveLanguage .br
+</IfModule>

@@ -7,10 +7,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { parse } from 'acorn';
 import prettier from 'prettier';
 import { ENGINES, LICENCES, root, versionOf } from './engines.mjs';
+import { runSource } from './prerender.mjs';
 
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const sources = fs
@@ -20,25 +20,9 @@ const sources = fs
 const MADE = 'This page is made from the source by `npm run docs`. Change the source, not this page.';
 
 /** The tables in the source that describe formats and settings, taken from the running code. */
-function describe() {
-  // everything except the interface runs without a page, as long as nothing is converted
-  const element = { dataset: {}, style: {}, append() {}, getContext: () => ({}) };
-  const context = vm.createContext({
-    ...{ TextDecoder, TextEncoder, URL, Blob, AbortController, DOMException, console, setTimeout, structuredClone, Intl },
-    document: { documentElement: element, head: element, createElement: () => element, addEventListener() {}, readyState: 'complete' },
-    navigator: { language: 'en-GB', languages: ['en-GB'], hardwareConcurrency: 4 },
-    location: { href: 'about:blank' },
-    MessageChannel: class {
-      port1 = {};
-      port2 = {};
-    },
-    addEventListener() {},
-  });
-  const code = sources.filter(name => name < '70').map(name => read(`src/${name}`));
-  vm.runInContext(code.join('\n'), context);
-  return vm.runInContext('({ LINES, FORMATS, KIND, OPTIONS, TARGETS, targetsFor, optionDefault })', context);
-}
-const { LINES, FORMATS, KIND, OPTIONS, TARGETS, targetsFor, optionDefault } = describe();
+const { LINES, FORMATS, KIND, OPTIONS, TARGETS, targetsFor, optionDefault } = runSource()(
+  '({ LINES, FORMATS, KIND, OPTIONS, TARGETS, targetsFor, optionDefault })',
+);
 
 const cell = text => String(text).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const table = (head, rows) => [head, head.map(() => '---'), ...rows].map(row => `| ${row.map(x => cell(x)).join(' | ')} |`).join('\n');

@@ -25,9 +25,11 @@
 
 ## For people who run it
 
-- [Deployment](deployment.md): putting the project on GitHub and the page where people can use it
+- [Deployment](deployment.md): the website edition on a server, the project on GitHub, and every other way to bring the page to people
 - [Maintenance](maintenance.md): updates, releases, known limits and ideas
 - [Security and privacy](security.md): what protects people and their files
 - [Scripting](scripting.md): converting files from code
+
+- [Handoff](../HANDOFF.md): where the project stands, for the person or the AI that continues it
 
 Three pages are made from the source by `npm run docs`: Formats, Conversions and Reference, together with the tables in Engines. `npm run check` fails when they are out of date.

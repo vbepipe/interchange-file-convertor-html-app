@@ -3,6 +3,8 @@
 The choices that shaped the project, why they were made, what they cost, and when to think again.
 
 - [One HTML file](#one-html-file)
+- [A second edition for websites](#a-second-edition-for-websites)
+- [MIT licence, and who made it](#mit-licence-and-who-made-it)
 - [Made for pages opened from disk](#made-for-pages-opened-from-disk)
 - [No network at all](#no-network-at-all)
 - [Shared models instead of pairs](#shared-models-instead-of-pairs)
@@ -22,7 +24,23 @@ The choices that shaped the project, why they were made, what they cost, and whe
 
 **Price.** About 11 MB before anything happens. A browser cannot keep the libraries when only the code changes.
 
-**Think again** when the page has to live on a website only, and the first visit has to be quick on slow connections. The engines could then become separate files, and `Packs` is the only place that would change.
+**Thought again** in 1.2.0, when the page was to go on a public website: see the next part. The one file stays, as the edition to keep.
+
+## A second edition for websites
+
+**Why.** 11 MB before anything happens is too much for a first visit, on a phone most of all, and search engines rank slow pages lower. Now 200 KB are enough to start.
+
+**Price.** A second build, a service worker, and configurations for servers, all of which can go wrong in ways that one file cannot. The tests open the website with the real headers, and every other test can run against it too.
+
+**What was not done:** a page of its own for every pair of formats, as many converters have. Hundreds of nearly equal pages are made for search engines, not for people. The planner gives each pair an address instead, such as `#pdf-to-docx`.
+
+**Think again** if people search for a few conversions so often that real guides for them would help.
+
+## MIT licence, and who made it
+
+**Why.** Everybody may use it, also at work and in other programs. Most of the libraries have the same licence.
+
+Vinayak Patel holds the copyright. Claude, the AI that wrote most of the code with him, is named as a developer, but an AI cannot hold a copyright. How far the law protects code that an AI wrote is open in many countries; with a licence this generous, little depends on it.
 
 ## Made for pages opened from disk
 

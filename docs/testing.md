@@ -5,6 +5,7 @@ What the tests check, how to add one, and how to judge changes that no test can 
 - [Overview](#overview)
 - [Running them](#running-them)
 - [Snapshots](#snapshots)
+- [Hostile files](#hostile-files)
 - [Adding a test](#adding-a-test)
 - [Test files](#test-files)
 - [Checking results with other software](#checking-results-with-other-software)
@@ -13,20 +14,23 @@ What the tests check, how to add one, and how to judge changes that no test can 
 
 ## Overview
 
-All tests open the built page in a real browser, from disk, because that is where browsers allow the least. There are no mock objects. What passes is what people get.
+Apart from the unit tests, all tests open the built page in a real browser, from disk, because that is where browsers allow the least. There are no mock objects. What passes is what people get.
 
-| File                 | Question                                                                                                                                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read.test.mjs`      | Does each reader understand its test files as before? Are scans read, and are columns read in the right order?                                                                                      |
-| `write.test.mjs`     | Can each test file become every format it is offered? Is each result valid, and does it still hold the words and cells when it is opened again?                                                     |
-| `markdown.test.mjs`  | Is a picture found however the text names it? Do diagrams, call-outs, tables of contents and the like come through?                                                                                 |
-| `fixes.test.mjs`     | Does every mistake that was once found stay fixed?                                                                                                                                                  |
-| `interface.test.mjs` | Does the page work the way people use it: choosing, converting, joining, stopping, saving, pasting, dropping, and the functions for scripts?                                                        |
-| `access.test.mjs`    | Does axe find accessibility problems, in light and dark, wide and narrow?                                                                                                                           |
-| `privacy.test.mjs`   | Can anything in the page reach a server? It tries 17 ways while a server listens, and makes sure that a page without the policy would get through. Do conversions work under the page’s own policy? |
-| `verify.py`          | Do other programs open the results? Not part of `npm test`, because it needs Python                                                                                                                 |
+| File                   | Question                                                                                                                                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit.test.mjs`        | Do single functions give the right answer, also for odd input? Runs in Node.js in a second, without a browser                                                                                       |
+| `adversarial.test.mjs` | What can somebody do who means harm? See [Hostile files](#hostile-files)                                                                                                                            |
+| `site.test.mjs`        | Is the website fast, readable for search engines, strict about scripts, the same on every server, and usable offline?                                                                               |
+| `read.test.mjs`        | Does each reader understand its test files as before? Are scans read, and are columns read in the right order?                                                                                      |
+| `write.test.mjs`       | Can each test file become every format it is offered? Is each result valid, and does it still hold the words and cells when it is opened again?                                                     |
+| `markdown.test.mjs`    | Is a picture found however the text names it? Do diagrams, call-outs, tables of contents and the like come through?                                                                                 |
+| `fixes.test.mjs`       | Does every mistake that was once found stay fixed?                                                                                                                                                  |
+| `interface.test.mjs`   | Does the page work the way people use it: choosing, converting, joining, stopping, saving, pasting, dropping, and the functions for scripts?                                                        |
+| `access.test.mjs`      | Does axe find accessibility problems, in light and dark, wide and narrow?                                                                                                                           |
+| `privacy.test.mjs`     | Can anything in the page reach a server? It tries 17 ways while a server listens, and makes sure that a page without the policy would get through. Do conversions work under the page’s own policy? |
+| `verify.py`            | Do other programs open the results? Not part of `npm test`, because it needs Python                                                                                                                 |
 
-`helpers.mjs` holds what they share, and `outline.mjs` turns a model into readable lines.
+`helpers.mjs` holds what they share, `server.mjs` sends the website with exactly the headers it is delivered with, and `outline.mjs` turns a model into readable lines.
 
 GitHub runs everything on each change: the checks, the tests in Chromium, Firefox and WebKit, which is the engine of Safari, and `verify.py`.
 
@@ -34,9 +38,14 @@ GitHub runs everything on each change: the checks, the tests in Chromium, Firefo
 
 ```sh
 npm run build                                  # the tests use the built page
+npm run test:unit                              # single functions, in a second
+npm run test:attack                            # hostile and damaged files
+npm run test:site                              # the website
 npm test                                       # everything, in Chromium
 npm run test:quick                             # the parts that catch most mistakes
 BROWSER=webkit npm test                        # another browser: chromium, firefox or webkit
+EDITION=site npm test                          # all tests against the website instead of the one file
+FUZZ=20 SEED=5 npm run test:attack             # damage every test file 20 times, in new ways
 BROWSER_PATH=/usr/bin/google-chrome npm test   # an installed browser instead of Playwright’s own
 ```
 
@@ -58,6 +67,26 @@ When a test says that a snapshot differs, there are two possibilities:
 
 - **You did not mean to change this.** Then the test has found a mistake.
 - **You did.** Run `npm run test:snapshots`, then read the difference in Git line by line. Commit it only if every line is better or equal.
+
+## Hostile files
+
+A public converter gets files from everybody, and some are made to harm. `adversarial.test.mjs` plays that part:
+
+| Attack                    | What must happen                                                                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code in 22 kinds of files | Nothing runs, in no preview and no result. A parser also looks through the results, down to the drawings inside e-books                               |
+| Files made to freeze it   | 48 bombs, endless nestings, entities and references that multiply, and patterns that make regular expressions slow: an answer within 40 seconds       |
+| Names JavaScript uses     | `__proto__` and `constructor` in every data format change nothing outside the file                                                                    |
+| File names                | No way out of a folder, no hidden ending, no markup                                                                                                   |
+| A wrong ending            | Every test file is recognised under a false name, or refused with a reason                                                                            |
+| Outside addresses in XML  | Neither files of the device nor websites are read                                                                                                     |
+| The page’s own memory     | A changed list of websites or broken settings cannot weaken the policy or stop the page                                                               |
+| Formulas in CSV           | A warning, and a setting that makes them harmless                                                                                                     |
+| Damage at random          | Every test file is changed by chance, also inside Office files. The result is a file or an explanation, never a crash. `SEED` repeats the same damage |
+
+**The rule behind all of it:** a file ends in a result or in a sentence that a person can act on. A `TypeError` is a failed test.
+
+When the fuzz test finds something, it names the file and the round. Run it again with the same `SEED` and `FUZZ` to get the same file, make it smaller by hand, and add it as a case with a name.
 
 ## Adding a test
 

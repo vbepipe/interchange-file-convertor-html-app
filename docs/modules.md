@@ -8,6 +8,7 @@ What each source file does, where to start reading, and what to know before you 
 | [`10-model.js`](#10-modeljs)              | the three shared models and the bridges between them                         |
 | [`15-math.js`](#15-mathjs)                | formulas: TeX, MathML and Word’s own                                         |
 | [`16-code.js`](#16-codejs)                | colours for code, Mermaid diagrams, call-outs                                |
+| [`17-pictures.js`](#17-picturesjs)        | checks, cleans and converts the pictures of a document                       |
 | [`20-read-html.js`](#20-read-htmljs)      | reads web pages, and everything that arrives as HTML                         |
 | [`21-read-text.js`](#21-read-textjs)      | reads Markdown, plain text, notebooks                                        |
 | [`22-read-docx.js`](#22-read-docxjs)      | reads Word                                                                   |
@@ -25,6 +26,7 @@ What each source file does, where to start reading, and what to know before you 
 | [`46-write-data.js`](#46-write-datajs)    | writes CSV, JSON, YAML, XML, TOML, SQL, SQLite, Parquet, contacts, subtitles |
 | [`47-write-image.js`](#47-write-imagejs)  | writes pictures                                                              |
 | [`60-formats.js`](#60-formatsjs)          | what can become what, and how                                                |
+| [`65-guide.js`](#65-guidejs)              | the map, the trip planner, the advice, as markup                             |
 | [`70-app.js`](#70-appjs)                  | the interface                                                                |
 | [Beside them](#beside-the-numbered-files) | `page.html`, `style.css`, `engines/`                                         |
 
@@ -70,6 +72,13 @@ What Markdown, notebooks and web pages have in common when they talk about code.
 - `CALLS` lists the kinds of call-outs, and `callKind` knows what other programs call them.
 
 Before you change it: `Source.doc()` runs these after every reader. The engines are only loaded when a document has a code block that needs them.
+
+### 17-pictures.js
+
+- `checkPictures` runs after every reader. What browsers cannot show becomes JPG or PNG, and what is damaged loses its bytes and gets on the list `doc.broken`.
+- `safeSvg` takes everything out of a drawing that could run or call a server. It also refuses drawings whose `<use>` elements multiply into more shapes than a browser can hold.
+
+Before you change it: a drawing that only looks harmless here can run its code once it is saved and opened by itself. `test/adversarial.test.mjs` looks into every result.
 
 ## Readers
 
@@ -222,12 +231,23 @@ Before you change it:
 - `Source` remembers what it read, with a key made of the settings. A new reading setting must be part of that key, or it has no effect the second time.
 - `combine` converts several files into one. It must not change the documents it joins, because each can still be converted on its own.
 
+### 65-guide.js
+
+Functions such as `mapParts`, `tripParts` and `tableParts` return elements and do nothing else: no events, no look at the page. That is why the build can run them in Node.js.
+
+- `h` builds elements. Text is always text, so a file name can never become markup.
+- `tripOf` reads addresses such as `#pdf-to-docx`. It answers only for conversions that exist, whatever stands in the address.
+- `typical` stands in for a file of a format, so that `guidance` and `targetsFor` can be asked before there is one.
+
+Before you change it: if something here needs more of a document than `scripts/prerender.mjs` offers, the build stops. Add it there, or do it in `70-app.js`.
+
 ### 70-app.js
 
 From top to bottom: helpers for drawing, the state, opening files, running conversions, saving and copying, drawing the columns, previews, the coloured lines, the advice on the page, the samples, and at the very end the event handlers. [Interface](interface.md) describes the design and the wording.
 
 - **`askForPictures`** shows what is missing. `addPictures` takes chosen files, `loadFromWeb` and `finishWebLoad` fetch pictures from websites with a reload in between, and `readAgain` repeats the conversion.
-- `h` builds elements. Text is always text, so a file name can never become markup.
+- **`buildGuide`** brings the guide to life: the stops of the map, the trip planner (`showTrip`, `chooseTrip`, `followTrip`) and the search.
+- **`startSite`** does what only the website needs: the service worker and the button for offline use.
 - `swap` replaces the content of an element and keeps the keyboard focus.
 - `renderAll` and its parts draw from the state in `app`. Change the state first, then draw.
 - `convertAll`, `showAll` and `dropJoint` keep a batch or a joined result in step with the list of files.
@@ -236,6 +256,8 @@ Before you change it: try it with the keyboard only, on a narrow window, and in 
 
 ## Beside the numbered files
 
-- **`src/page.html`** is the page without its code: the policy at the top, the text, the containers that the interface fills, and four marks that the build replaces. The policy script must stay first.
+- **`src/page.html`** is the page without its code: the policy at the top, the text, the containers that the interface fills, and the marks that the build replaces. The policy script must stay first.
+- **`src/head.html`** and **`site/head.html`** hold the title and the descriptions, for the one file and for the website.
+- **`site/`** has everything else that only the website needs: the service worker, the manifest, the page for wrong addresses, and the configurations for servers.
 - **`src/style.css`** holds all styles. The colours are variables at the top, once for light and twice for dark: for the system’s setting, and for `data-theme`.
 - **`src/engines/`** has one small file for each library that is bundled from modules. It imports what is needed and puts it into a global name.

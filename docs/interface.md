@@ -3,6 +3,7 @@
 How the page looks, behaves and speaks, and the rules that keep it consistent. The code is in `src/page.html`, `src/style.css` and [`src/70-app.js`](modules.md#70-appjs).
 
 - [The idea](#the-idea)
+- [The trip planner](#the-trip-planner)
 - [Colours](#colours)
 - [Type and sizes](#type-and-sizes)
 - [Layout](#layout)
@@ -16,6 +17,14 @@ How the page looks, behaves and speaks, and the rules that keep it consistent. T
 The page borrows the language of an underground map. Every group of formats is a line with its own colour, and every format is a stop on it. A conversion is a journey: from one stop, through a change of lines, to another. This is not decoration. The colour of a format is the same on the map, in the file list, on the buttons and in the result, so people see at a glance what kind of file they have and what it becomes.
 
 Three signs on the map carry meaning: a round stop can be opened and saved, a tick can only be opened, and a square can only be saved.
+
+Pointing at a stop leaves only the formats bright that it can become, and a click opens the advice about it.
+
+## The trip planner
+
+“Plan a conversion” is the same idea as a form: from, to, and the line between them, with a train that runs once when the trip changes. Below stands what is kept, what is not, and a tip, from the same `guidance` that describes real results. Every trip has an address, such as `#md-to-pdf`, so it can be linked and bookmarked. The links under “Often needed”, the advice under “Which format should you choose?” and the formats in the box about a stop all lead there.
+
+After somebody has planned a trip, files of that kind are converted to that format at once. Others open as usual.
 
 ![The start page](images/start.png)
 
@@ -48,11 +57,11 @@ Buttons and fields are at least 44 pixels high, and the main buttons 48. The sto
 
 With files, the page shows three columns: **From**, **Convert to**, **Result**. A coloured line runs through their headings, and a small train on it shows the progress of a conversion.
 
-| Width            | What changes                                                                                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1100 px and more | three columns                                                                                                                                                       |
-| 680 to 1099 px   | the files stand above, over the full width; the formats and the result are two columns below them                                                                   |
-| below 680 px     | one column; the menu keeps its first entry; the lines on the map are thinner; the format list folds; a bar with the download button stays at the foot of the screen |
+| Width            | What changes                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1100 px and more | three columns                                                                                                                                                                                                         |
+| 680 to 1099 px   | the files stand above, over the full width; the formats and the result are two columns below them                                                                                                                     |
+| below 680 px     | one column; the menu gets a line of its own; the lines on the map are thinner; the lists of the planner stand above each other; the format list folds; a bar with the download button stays at the foot of the screen |
 
 `drawMap` and `drawRoute` draw the lines from the real positions of the elements, every time the size changes. There is nothing to adjust by hand when text gets longer.
 

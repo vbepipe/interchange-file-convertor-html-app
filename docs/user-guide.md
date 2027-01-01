@@ -3,6 +3,7 @@
 Interchange converts files between 45 formats inside your browser. This guide takes you from opening the page to a result you can rely on.
 
 - [Open the page](#open-the-page)
+- [Plan a conversion](#plan-a-conversion)
 - [Convert a file](#convert-a-file)
 - [Convert several files](#convert-several-files)
 - [Read scans and photos of text](#read-scans-and-photos-of-text)
@@ -15,9 +16,17 @@ Interchange converts files between 45 formats inside your browser. This guide ta
 
 ## Open the page
 
-Open `interchange.html` in a current version of Chrome, Edge, Firefox or Safari. You can double-click the file, or open it from a website if somebody has put it on one. There is nothing to install, and no internet connection is needed.
+Open `interchange.html` in a current version of Chrome, Edge, Firefox or Safari. You can double-click the file, or open it from a website if somebody has put it on one. There is nothing to install.
+
+A saved file needs no internet connection at all. A website needs one for the first visit. After that it opens offline, together with the parts you have used; “Keep everything for offline use”, under “Does it work without the internet?”, fetches the others. Chrome, Edge and phones also offer to install the website like an app.
 
 On a phone, open the page from a website. Phones usually show only a preview of a saved page, in which nothing works.
+
+## Plan a conversion
+
+You can skip this, but it answers “Will my tables survive?” before you begin. Under “Plan a conversion”, choose what you have and what you need. The page shows what is kept, what is not, and a tip. “Choose a PDF file” then opens your file and converts it right away.
+
+The address at the top of the browser changes with your choice, for example to `…/#pdf-to-docx`. Save it as a bookmark for a conversion you need often. Selecting a stop on the map shows everything that format can become.
 
 ## Convert a file
 

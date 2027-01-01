@@ -68,6 +68,8 @@ flowchart LR
 | `files`        | several small files in one block, such as fonts. `Packs.bundle` hands them out by name                   |
 | `readFileSync` | a single file, such as WebAssembly                                                                       |
 
+On the website, the same compressed bytes lie in files of their own, without base64, and `Packs` fetches them. Whoever calls `Packs` does not notice.
+
 ## Using an engine in the source
 
 In the page:

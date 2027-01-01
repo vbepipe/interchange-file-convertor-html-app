@@ -37,11 +37,15 @@ Any editor will do. `jsconfig.json` tells editors such as VS Code that the files
 | Command                  | Does                                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | `npm run build`          | writes `dist/interchange.html` and `THIRD-PARTY-NOTICES.txt`. With `-- --sizes` it lists the engines          |
+| `npm run site`           | writes the website to `dist/site`. `-- https://…` fills in its address                                        |
 | `npm run docs`           | writes the generated pages of this documentation                                                              |
 | `npm run format`         | corrects formatting and simple mistakes                                                                       |
 | `npm run lint`           | looks for mistakes in code, formatting and Markdown                                                           |
 | `npm run check`          | `lint`, and whether the built page and the generated pages match the source. GitHub runs this on every change |
-| `npm test`               | all tests, in two to four minutes                                                                             |
+| `npm test`               | builds the website, then runs all tests, in four to eight minutes                                             |
+| `npm run test:unit`      | single functions, in a second and without a browser                                                           |
+| `npm run test:attack`    | hostile and damaged files                                                                                     |
+| `npm run test:site`      | the website: speed, search engines, headers, offline use                                                      |
 | `npm run test:quick`     | reading, fixed mistakes, Markdown and the interface, in about a minute                                        |
 | `npm run test:write`     | every test file into every format                                                                             |
 | `npm run test:snapshots` | writes down anew what the readers understand. Look at the difference before you commit it                     |
@@ -57,13 +61,14 @@ node --test --test-name-pattern="orders.xlsx" test/read.test.mjs
 ## The folders
 
 ```text
-src/                 the source: numbered files, page.html, style.css
+src/                 the source: numbered files, page.html, head.html, style.css
 src/engines/         one small file for each library that is bundled
-assets/              fonts, the language data for scans, licence texts
-scripts/             build, documentation, fonts, screenshots
+site/                what only the website needs: service worker, manifest, server configurations
+assets/              fonts, the language data for scans, icons, licence texts
+scripts/             both builds, documentation, fonts, icons, screenshots
 test/                the tests, test files and snapshots
 docs/                this documentation
-dist/                the built page. It belongs to the repository, so that people can download it
+dist/                the built page, which belongs to the repository, and dist/site, which does not
 .github/             checks, releases, website, forms for issues
 ```
 
@@ -82,7 +87,7 @@ There is nothing that watches files and rebuilds. The build takes about three se
 
 ## Finding a fault
 
-The built page contains the source as it is, not shortened. So the browser’s tools show the code you know, with its comments.
+The one-file page contains the source as it is, not shortened. Look for faults there, not in the website, whose code is made smaller. So the browser’s tools show the code you know, with its comments.
 
 - **Every shared function can be called in the console**, because there are no modules:
 
@@ -120,12 +125,12 @@ The example adds `.ini` files. It works as written: after these steps, `.ini` fi
 ```js
 /** Reads an .ini file: each section becomes an object. */
 function parseIni(text) {
-  const all = {};
+  const all = Object.create(null);
   let section = all;
   for (const line of text.split(/\r?\n/)) {
     const title = /^\s*\[(.+)\]\s*$/.exec(line);
     const pair = /^\s*([^;#=\s][^=]*?)\s*=\s*(.*?)\s*$/.exec(line);
-    if (title) setOwn(all, title[1], (section = {}));
+    if (title) setOwn(all, title[1], (section = Object.create(null)));
     else if (pair) setOwn(section, pair[1], pair[2]);
   }
   return all;
@@ -173,7 +178,9 @@ npm run test:write
 
 Read `test/snapshots/settings.ini.txt`. It must show everything that is in the file. The tests now convert the file to every format, without another line of code.
 
-**8. Finish.** `npm run docs` updates the lists of formats. `npm run check` then points to every place that still names the old number of formats. Add a line to `CHANGELOG.md`.
+**8. Attack it.** Add two or three hostile files to `test/adversarial.test.mjs`: code in a value, endless nesting, a number that is far too large. Use `Object.create(null)` for objects that are filled from the file.
+
+**9. Finish.** `npm run docs` updates the lists of formats. `npm run check` then points to every place that still names the old number of formats. Add a line to `CHANGELOG.md`.
 
 ## Add a format to save
 

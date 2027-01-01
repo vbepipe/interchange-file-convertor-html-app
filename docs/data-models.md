@@ -40,6 +40,7 @@ A question mark after a name means that the field may be missing.
 | `fromBook?`  | true when it was made from a workbook. Each sheet may then get a page shape of its own                                  |
 | `book?`      | true for e-books, where a page break between chapters matters                                                           |
 | `losses?`    | what the reader had to leave out, as words that `guidance` knows: `toc`, `tracked`, `chart`, `hidden`, `body`           |
+| `broken?`    | names of pictures that are damaged or of a kind that browsers cannot show                                               |
 | `undrawn?`   | why some Mermaid diagrams could not be drawn                                                                            |
 | `lostPages?` | numbers of PDF pages that could not be read                                                                             |
 

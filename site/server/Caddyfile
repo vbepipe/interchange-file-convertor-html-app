@@ -1,0 +1,39 @@
+# Interchange on Caddy, which gets the certificate for HTTPS by itself. Put your domain in the line marked with <--
+(safe) {
+	header {
+{{HEADERS}}
+		-Server
+	}
+}
+
+# <--
+convert.example.org {
+	root * /var/www/interchange
+	import safe
+
+	@other not method GET HEAD
+	respond @other 405
+	@hidden {
+		path */.* *.gz *.br
+		not path /.well-known/*
+	}
+	error @hidden 404
+
+	@fixed path /assets/* /engines/*
+	header @fixed Cache-Control "public, max-age=31536000, immutable"
+	@changing not path /assets/* /engines/*
+	header @changing Cache-Control "no-cache"
+	header /interchange.html Content-Disposition "attachment"
+	header /engines/* Content-Type "application/octet-stream"
+	header /manifest.webmanifest Content-Type "application/manifest+json"
+
+	file_server {
+		precompressed br gzip
+	}
+	handle_errors {
+		import safe
+		header Cache-Control "no-cache"
+		rewrite * /404.html
+		file_server
+	}
+}

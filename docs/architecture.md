@@ -20,7 +20,7 @@ This page explains how Interchange is built and why. Read it before changing any
 
 ## The idea in one minute
 
-Interchange is one HTML file of about 11 MB. It contains the interface, the code that reads and writes the formats, and fifteen open-source libraries. There is no server.
+Interchange is one HTML file of about 11 MB, and also a website made from the same source. It contains the interface, the code that reads and writes the formats, and fifteen open-source libraries. There is no server.
 
 Every file is read into one of three **shared models**: a document, a workbook, or data. Every result is written from one of these models. A reader does not know what its result will become, and a writer does not know where its input came from. So a new reader gives a whole row of new conversions, and a new writer a whole column.
 
@@ -63,7 +63,7 @@ flowchart LR
 
 Six requirements explain almost everything that looks unusual in the source. [Decisions](decisions.md) weighs the alternatives.
 
-1. **One file.** People save the page, mail it, and open it years later. So nothing may be loaded from beside it, and the libraries travel inside.
+1. **One file.** People save the page, mail it, and open it years later. So nothing may be loaded from beside it, and the libraries travel inside. Since 1.2.0 there is a second edition for websites, [made from the same source](#two-editions).
 2. **It works when opened from disk.** Browsers give a `file://` page the fewest rights: no modules, no `fetch`, and workers that can load nothing. The code is written for this case, and then it also works everywhere else.
 3. **Nothing leaves the device.** The page forbids itself every request to the network. The browser enforces this, not only good intentions.
 4. **Any format to any other that makes sense.** 45 formats to open and 32 to save cannot be handled in pairs, which is why there are shared models.
@@ -75,11 +75,11 @@ Six requirements explain almost everything that looks unusual in the source. [De
 ```mermaid
 flowchart TB
   subgraph page [The page]
-    ui["Interface<br>70-app.js"]
+    ui["Interface and guide<br>65-guide.js, 70-app.js"]
     core["Formats and conversions<br>60-formats.js"]
     readers["Readers<br>20 to 34"]
     writers["Writers<br>40 to 47"]
-    model["Shared models and formulas<br>10-model.js, 15-math.js, 16-code.js"]
+    model["Shared models and formulas<br>10-model.js, 15-math.js, 16-code.js, 17-pictures.js"]
     base["Helpers, engine loader, workers, ZIP, XML<br>00-base.js"]
   end
   packs[("Engines, compressed<br>pk- blocks")]
@@ -98,14 +98,15 @@ flowchart TB
 
 The number in front of a file name is its place in the page. The build joins the files in that order into one script, and they share one scope: a function in one file can call a function in any other. The rule is that **files use what stands below them in the picture, never what stands above**. Readers and writers know nothing of the interface, and nothing except the interface touches the visible page. This also lets [scripts](scripting.md) and tests use the converter without it.
 
-| Files        | Layer     | Holds                                                                                               |
-| ------------ | --------- | --------------------------------------------------------------------------------------------------- |
-| `00`         | Base      | Text and byte helpers, the engine loader, workers, ZIP, XML, picture headers, canvases              |
-| `10`, `15`   | Models    | The three models, the bridges between them, types in text such as dates and numbers, and formulas   |
-| `20` to `34` | Readers   | One or more formats each, ending in a model                                                         |
-| `40` to `47` | Writers   | One or more formats each, starting from a model                                                     |
-| `60`         | Core      | The table of formats, detection, sources, settings, routes, guidance, joining, the script interface |
-| `70`         | Interface | State, queue, drawing, previews, saving, samples                                                    |
+| Files        | Layer     | Holds                                                                                                     |
+| ------------ | --------- | --------------------------------------------------------------------------------------------------------- |
+| `00`         | Base      | Text and byte helpers, the engine loader, workers, ZIP, XML, picture headers, canvases                    |
+| `10` to `17` | Models    | The three models, the bridges between them, types in text, formulas, code, and the check of every picture |
+| `20` to `34` | Readers   | One or more formats each, ending in a model                                                               |
+| `40` to `47` | Writers   | One or more formats each, starting from a model                                                           |
+| `60`         | Core      | The table of formats, detection, sources, settings, routes, guidance, joining, the script interface       |
+| `65`         | Guide     | The map, the planner, the advice and the format list, as markup without behaviour. The build runs it too  |
+| `70`         | Interface | State, queue, drawing, previews, saving, samples                                                          |
 
 [Reference](reference.md) lists every shared function with a sentence about each.
 
@@ -171,6 +172,8 @@ PDFs and pictures are kinds of their own, because they have a second life as pag
 
 **Every document goes through `tidyDoc`** before anybody else sees it. This is where neighbouring runs with the same look are merged, empty blocks go, split lists are joined, header rows are recognised, and links that would run code are removed. A reader can be simple because of it, and a writer can rely on clean input.
 
+**Every picture goes through `checkPictures`** right after a document is read. HEIC and TIFF are turned into JPG or PNG, drawings lose their scripts, and a damaged picture is set aside with its name for a note. So no writer ever meets a picture that it cannot use.
+
 ## Formats, routes and settings
 
 `60-formats.js` holds the knowledge about formats in tables, not in code:
@@ -186,6 +189,35 @@ The map on the start page, the file picker, the settings, the format list, the s
 A setting with `on: 'source'` changes how a file is read, such as the page range. It belongs to that file. All others change how the result is written, and are remembered as preferences. `settle` combines them with the starting values, just before a conversion.
 
 `guidance` returns what a conversion keeps, what it leaves out, and one tip. It is a separate function on purpose: a change to a writer must be followed by a look at what is promised there.
+
+## Two editions
+
+`src/page.html` is a template with marks such as `{{JS}}`. Two scripts fill it:
+
+```mermaid
+flowchart LR
+  src["src/*.js, style.css, page.html"] --> fill["fillPage, pageCode<br>scripts/build.mjs"]
+  guide["65-guide.js"] -->|runs in Node.js| pre["scripts/prerender.mjs"] --> fill
+  eng["scripts/engines.mjs"] --> one
+  eng --> site
+  fill --> one["dist/interchange.html<br>everything inside"]
+  fill --> site["dist/site/public<br>scripts/site.mjs"]
+  site --- parts["index.html, app, font,<br>22 engines, sw.js"]
+```
+
+|              | One file                                   | Website                                                                     |
+| ------------ | ------------------------------------------ | --------------------------------------------------------------------------- |
+| The code     | as written, with its comments, in the page | made smaller by esbuild, `assets/app.….js`                                  |
+| Engines      | `pk-` blocks in the page                   | files in `engines/`, loaded by `fetchPart` and compared with their checksum |
+| How it knows | `PARTS` is `null`                          | the build replaces `PARTS` in `00-base.js` with the list of files           |
+| Policy       | no connection at all                       | connections to its own address only; inline scripts need the right checksum |
+| Offline      | by itself                                  | `site/public/sw.js`, a service worker                                       |
+
+**Nothing else differs.** All tests can run against either: `EDITION=site npm test`.
+
+**The guide is written into the page when it is built.** `prerender.mjs` runs the source in Node.js with a tiny stand-in for a document and calls the same functions that the page uses. So search engines and people without JavaScript read the map, the planner, the advice, the list of formats and the questions, and nothing jumps when the script starts.
+
+**The service worker** asks the server for the page every time, and uses its copy only when no answer comes. Files with a checksum in their name never change, so their copy is used first. An engine that is no longer part of the page is thrown away.
 
 ## The engines and how they are loaded
 
@@ -267,6 +299,7 @@ stateDiagram-v2
 - **One conversion runs at a time.** `enqueue` adds a job to `queue`, and `pump` takes the next one. The engines need a lot of memory, and most conversions take less than a second.
 - **Results are remembered.** A file keeps its last six results. Going back to an earlier format or setting shows its result at once.
 - **Stop always works.** `untilStopped` lets the page move on at once, even when an engine hangs on a damaged file. The worker is ended and started afresh next time. For PDFs, `recover` first asks whether the engine still answers.
+- **No library is waited for without end.** Calls to workers that read a file have a `patience` that grows with its size. After that the worker is ended, and the person gets an explanation.
 - **Opening can be stopped too.** Files are opened one after another, and taking one off the list ends its turn. A PDF whose first pages take longer than `Source.patience` is given up, so that it does not hold up the others.
 - **Outdated work is dropped.** Changing the format or a setting aborts the job that was running for that file. Previews carry a number, and a slow one that is no longer wanted gives up.
 
@@ -333,6 +366,7 @@ Something can go wrong in four ways, and each has its own path:
 | The file or the request is at fault                       | `throw new UserError('…')` with a full sentence that says what to do                  | that sentence                                     |
 | Something was left out, but the rest is fine              | `cx.note('…')`, or a field in `source.info` that `missingParts` turns into a sentence | a note above the result                           |
 | The format cannot hold it, or the reader does not read it | `losses` in the document, and the lists in `guidance`                                 | “Not kept”, before the download                   |
+| The browser gives up: too deep, or out of memory          | `explained` turns its error into a `UserError`                                        | a sentence that fits                              |
 | A mistake in the program                                  | any other error                                                                       | a general sentence; the details go to the console |
 
 ## Memory and speed

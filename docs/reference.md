@@ -8,6 +8,7 @@ Everything that the source files share with each other, in the order of the file
 - [10-model.js](#10-modeljs): The shared models
 - [15-math.js](#15-mathjs): Formulas
 - [16-code.js](#16-codejs): Code, diagrams and call-outs
+- [17-pictures.js](#17-picturesjs): The pictures of a document, checked once after reading
 - [20-read-html.js](#20-read-htmljs): Reader: web pages
 - [21-read-text.js](#21-read-textjs): Readers: Markdown, plain text and notebooks
 - [22-read-docx.js](#22-read-docxjs): Reader: Word
@@ -25,6 +26,7 @@ Everything that the source files share with each other, in the order of the file
 - [46-write-data.js](#46-write-datajs): Writers: data and tables
 - [47-write-image.js](#47-write-imagejs): Writers: pictures
 - [60-formats.js](#60-formatsjs): Formats and conversions
+- [65-guide.js](#65-guidejs): The guide on the page
 - [70-app.js](#70-appjs): The interface
 
 ## 00-base.js
@@ -34,6 +36,7 @@ Everything that the source files share with each other, in the order of the file
 - `enc`: Shared UTF-8 encoder.
 - `utf8(s)`: Text to UTF-8 bytes.
 - `class UserError`: An error whose message is written for the person using the page.
+- `explained(e)`: Gives an error that the browser raised a wording that helps: files nested without end, and files that are too large.
 - `HTML_ESC`: The characters that must be escaped in HTML and XML text.
 - `esc(s)`: Escapes text for HTML, attribute values included.
 - `decodeUri(s)`: Undoes percent-encoding in an address or path. Text that is not valid percent-encoding, such as "100%", stays as it is.
@@ -59,7 +62,7 @@ Everything that the source files share with each other, in the order of the file
 - `sideBySide(limit)`: Runs work side by side, at most `limit` pieces at once. add() waits for a free place, end() for everything. Either one throws when a piece has failed.
 - `fileSize(n)`: A size in words, in decimal units: "9.6 KB".
 - `splitName(name)`: Splits "report.v2.pdf" into its base name and its extension in lower case.
-- `safeName(s)`: A file name that every operating system accepts.
+- `safeName(s)`: A file name that every operating system accepts. Signs that turn the direction of writing go too: they can make a program look like a document.
 - `slug(s)`: An identifier for headings and anchors: "Costs & fees" becomes "costs-fees".
 - `namer()`: Makes names unique inside one set: "a.csv", "a 2.csv"...
 - `b64ToBytes(b64)`: Base64 text to bytes. Accepts line breaks, missing padding and the URL-safe alphabet.
@@ -69,15 +72,24 @@ Everything that the source files share with each other, in the order of the file
 - `concatBytes(parts)`: Joins several byte arrays.
 - `hash32(bytes)`: A quick fingerprint used to notice the same picture twice. Not for security.
 - `decodeText(bytes, forced)`: Text from bytes: honours byte-order marks, then UTF-8, then falls back to the Windows Western code page.
+- `PARTS`: Where the engines lie when they are not in the page: {id: [address, checksum]}. Only the edition for web servers has this, and the build fills it in (scripts/site.mjs). In the page that is one file it stays null.
+- `fetchPart(id)`: Fetches one engine from beside the page. The checksum makes sure that it is the one this page was built with.
 - `Packs`: Loader for the engines, which sit in the page as compressed text (see docs/architecture.md). Each is unpacked once, when it is first needed.
+- `patienceFor(bytes)`: How long a library may take to read a file, in milliseconds: generous even on a phone, but not endless.
 - `workerMain(glue)`: What runs inside every background worker: it waits for the WebAssembly, then answers calls. It sees nothing of the page.
 - `makeWorker(packIds, glue, wasmIds)`: A background worker made from a function in this file plus some packed scripts. `glue` runs inside the worker and returns an object of async methods; the returned proxy calls them by name: `await w.call('read', bytes)`.
 - `STORED`: File types that are compressed already, so zipping them again would only cost time.
 - `zipFiles(files, { storeFirst })`: files: {path: string|Uint8Array}. Entries keep their order; already-compressed media are stored.
 - `UNPACK_LIMIT`: The most an archive may unpack to. Larger ones would crash the tab.
 - `tooLarge()`: The message for an archive that is over the limit.
-- `unzip(bytes)`: Opens a ZIP, or an Office file, which is a ZIP too: {path: bytes}.
+- `isBomb(packedSize, size)`: Whether something unpacks to a suspicious size. Real documents shrink to a tenth or a fiftieth. Shrinking to less than a three hundredth and still being large is only reached by files that are made to fill the memory.
+- `bomb()`: The message for such a file.
+- `checkArchive(bytes)`: Looks at what a ZIP says it holds, without unpacking it. For libraries that unpack by themselves.
+- `unzip(bytes, keep)`: Opens a ZIP, or an Office file, which is a ZIP too: {path: bytes}. With `keep` false it only checks the sizes.
 - `gunzip(bytes)`: Opens a .gz file, which holds one file.
+- `deepest(css)`: How deep the braces of a style sheet are nested.
+- `tameStyles(text)`: Style sheets nested thousands of blocks deep crash the tab in Chromium, even when nothing is shown. Empties such sheets.
+- `parseMarkup(text, type)`: Parses markup from a file. Nothing in it runs, loads or is shown.
 - `parseXml(text)`: Reads XML. Stray ampersands, the most common mistake in hand-made files, are repaired.
 - `harmless(root)`: Takes out of parsed markup what could act once it stands in the page: event handlers and links.
 - `kids(node, name)`: Child elements by local name, ignoring namespace prefixes.
@@ -95,8 +107,9 @@ Everything that the source files share with each other, in the order of the file
 - `roomyCanvas(w, h)`: A canvas for a large picture. When the browser cannot draw on one of that size, it is smaller, and `full` holds the size that was asked for.
 - `canvasBlob(canvas, mime, q)`: A canvas as a picture file. Fails with a clear message when the browser cannot make one that large.
 - `canvasBytes(canvas, mime, q)`: The same as canvasBlob, but as bytes.
-- `loadImageElement(blob)`: Decodes a picture with an &lt;img&gt; element, for types that createImageBitmap does not take.
+- `loadImageElement(from)`: Decodes a picture with an &lt;img&gt; element, for types that createImageBitmap does not take. Takes a blob or an address.
 - `toCanvas(bytes, mime, { max, scale, background })`: Any picture the browser can show, drawn upright onto a canvas. `max` limits the longer side.
+- `readable(context)`: Whether the pixels of a canvas can be read. The browser forbids it after painting something it does not trust.
 
 ## 10-model.js
 
@@ -184,6 +197,16 @@ Everything that the source files share with each other, in the order of the file
 - `CALLS`: The kinds of call-outs that GitHub knows, with their names and colours.
 - `CALL_NAMES`: What other programs call the same kinds.
 - `callKind(word)`: The kind of a call-out from the word a file uses, or nothing.
+
+## 17-pictures.js
+
+**The pictures of a document, checked once after reading.** Every writer relies on pictures that a browser can show. This is where the others are turned into such, or set aside with their names. It is also where drawings lose everything that could run. [Open the file](../src/17-pictures.js)
+
+- `PIXEL_LIMIT`: More pixels than any browser can hold. A damaged header can claim them.
+- `countShapes(root)`: How many shapes a drawing has once every &lt;use&gt; is filled in. A few lines can make a billion.
+- `safeSvg(bytes)`: An SVG drawing without anything that could run or call a server once somebody opens it by itself.
+- `usablePicture(bytes, mime)`: A picture that every writer can use, or null when it is damaged or of a kind that browsers cannot show.
+- `checkPictures(doc)`: Looks at every picture of a document. Those that cannot be used lose their bytes, and doc.broken lists their names.
 
 ## 20-read-html.js
 
@@ -349,6 +372,7 @@ Everything that the source files share with each other, in the order of the file
 - `parseJsonLines(text)`: Reads one JSON value per line.
 - `plainDates(v)`: Turns the date and big-number objects that YAML and TOML give into plain text and numbers.
 - `parseYaml(text)`: Reads YAML. Several documents in one file become a list.
+- `countValues(value, sizes)`: In YAML one value can stand in many places. Twelve lines can so become a billion values, and a value can even contain itself. Counts what would come out, without building it, and refuses too much.
 - `parseToml(text)`: Reads TOML.
 - `xmlToData(text)`: &lt;a x="1"&gt;&lt;b&gt;2&lt;/b&gt;&lt;/a&gt; becomes {a: {"@x": 1, b: 2}}; repeated tags become lists.
 - `unfold(t)`: Joins the lines that contact and calendar files split.
@@ -586,7 +610,8 @@ Everything that the source files share with each other, in the order of the file
 
 **Writers: data and tables.** Writes CSV, JSON, YAML, XML, TOML, SQL, SQLite, Parquet, contacts and subtitles. [Open the file](../src/46-write-data.js)
 
-- `writeCsv(sheet, { delim, values, bom, header })`: A sheet as CSV or TSV. values: 'clean' gives plain numbers and ISO dates, 'shown' gives what the sheet shows. Returns {text, bom}.
+- `FORMULA`: Text that Excel takes for a formula when it opens a CSV file. Numbers and phone numbers such as -5 and +49 30 1234 are not meant.
+- `writeCsv(sheet, { delim, values, bom, header, harmless })`: A sheet as CSV or TSV. values: 'clean' gives plain numbers and ISO dates, 'shown' gives what the sheet shows. Returns {text, bom}.
 - `jsonText(value, { indent })`: Any value as JSON, indented as asked.
 - `jsonLines(list)`: One JSON value per line.
 - `yamlText(value)`: Any value as YAML.
@@ -643,6 +668,7 @@ Everything that the source files share with each other, in the order of the file
   - `mentions(name)`: Whether the text of this file names a file, whatever folder it gives.
   - `inspectPdf()`: Looks at the first pages of a PDF: is there text, or is it a scan?
   - `inspect(cx)`: A quick look, so the page can describe the file and suggest what to do.
+  - `look(cx)`: The work of inspect().
   - `pdf()`: The PDF, opened.
   - `picture()`: The picture, decoded: one frame, or several for TIFF.
   - `doc(o, cx)`: The file as a document.
@@ -664,6 +690,7 @@ Everything that the source files share with each other, in the order of the file
 - `withTitle(doc, src)`: Gives a document without a title the name of its file.
 - `textDoc(src, r, ext)`: A text result together with the pictures saved beside it.
 - `perSheet(src, o, cx, ext, make)`: One file for each sheet, for formats that hold a single table.
+- `csvFiles(src, o, cx, ext, options)`: One CSV or TSV file per sheet, with a warning when a spreadsheet would run some of its texts as formulas.
 - `tellSmaller({ full, width, height }, o, cx)`: Says so when a picture had to be made smaller, because it is more than this browser can draw.
 - `pageFiles(src, o, cx, kind)`: One picture for each page or frame.
 - `DOC_OPTS`: Settings shared by the word-processor formats.
@@ -683,23 +710,46 @@ Everything that the source files share with each other, in the order of the file
 - `convert(src, target, chosen, { progress, signal })`: Runs one conversion. Returns the files made, plus notes worth telling the person.
 - `guidance(src, target)`: What a conversion keeps and leaves out, and one tip: {kept, lost, tip}. Shown before the person relies on the result.
 - `renumberNotes(doc, tag)`: Gives every footnote of a document a number of its own, so that documents can be joined. The text and the notes change together.
-- `combine(sources, target, chosen, cx)`: Several files as one: pages in turn, or one sheet per file. `chosen` holds the settings, or is a function that gives them for each source. The result also carries what the preview shows, as `src` or `book`.
+- `combine(...args)`: Several files as one: pages in turn, or one sheet per file. `chosen` holds the settings, or is a function that gives them for each source. The result also carries what the preview shows, as `src` or `book`.
+- `combined(sources, target, chosen, cx)`: The work of combine().
 - `canCombine(sources, target)`: Whether these files can be joined into one result.
 - `servesPage(name)`: Style sheets and scripts. When the web page that uses them is opened with them, they are part of it and not files to convert.
 - `pairFiles(texts, others)`: Gives pictures and style sheets to the texts that name them. Returns the texts that got something, and the pictures that are now part of a text.
 - `openFiles(list, { onError })`: Turns dropped files into sources: unpacks archives, and pairs pictures and style sheets with the text that uses them.
 - `openForScript(files)`: Opens one file or several for a script. The first one that cannot be read stops everything.
 
+## 65-guide.js
+
+**The guide on the page.** Builds the map, the trip planner, the advice and the list of formats. Nothing here waits for a click or looks at the page, so the build runs the same functions and puts their markup into the page (see scripts/prerender.mjs). Search engines and people without JavaScript can read it there, and nothing jumps when the page starts. [Open the file](../src/65-guide.js)
+
+- `h(spec, props, ...children)`: Builds an element: h('button.go', { onclick }, 'Text', child). Strings are always text, never markup.
+- `upper(s)`: Text with a capital first letter.
+- `badge(id)`: The coloured label of a format, such as DOCX.
+- `TRAIN`: A small train seen from the side, with three windows, drawn around 0,0.
+- `GOALS`: The advice under "Which format should you choose?": the goal, a usual start, the format, and the reason.
+- `STOP`: Shorter names for the map.
+- `CREDITS`: The libraries and typefaces inside the page.
+- `tripLink(from, to)`: The address of a trip within the page, such as #pdf-to-docx.
+- `tripOf(hash)`: Reads such an address. Gives null for everything that is not a conversion this page can do.
+- `typical(fmt)`: Stands in for a file of a format, to ask what such a file can become and what is kept.
+- `goesTo(fmt)`: Everything a format can become here.
+- `aFile(id)`: "a PDF", "an Excel": the right article in front of the name of a format.
+- `POPULAR`: What people ask for most, as links into the planner.
+- `mapParts()`: The five lines of the map with their stops.
+- `goalParts()`: The advice, each entry a link into the planner.
+- `popularParts()`: The links to what people ask for most.
+- `tripChoices(ids, chosen)`: The choices of one list of the planner, grouped like the map.
+- `tripParts({ from, to })`: What to expect of a trip: what is kept, what is not, and a tip.
+- `tableParts(words, open)`: The list of formats, all or those that contain the words looked for.
+- `creditParts()`: The libraries and their licences.
+
 ## 70-app.js
 
 **The interface.** The map, the list of files, the previews, and everything that answers a click, a key, a drop or a paste. [Open the file](../src/70-app.js)
 
 - `$(id)`: An element by its id.
-- `h(spec, props, ...children)`: Builds an element: h('button.go', { onclick }, 'Text', child). Strings are always text, never markup.
 - `swap(host, ...nodes)`: Replaces what is inside `host`, keeping the keyboard focus on the element with the same id.
 - `say(text)`: Announces a message to screen readers.
-- `upper(s)`: Text with a capital first letter.
-- `badge(id)`: The coloured label of a format, such as DOCX.
 - `WHY`: What each result is for, in a few words.
 - `why(target, src)`: The same, worded for the file at hand: pages of a document turned into pictures get their own wording.
 - `app`: Everything the interface knows: the open files, the selected one, and the remembered settings.
@@ -796,16 +846,19 @@ Everything that the source files share with each other, in the order of the file
 - `viewOriginal(box, f, alive)`: Shows a file as it was opened.
 - `viewPictures(box, list, alive)`: Shows pictures, turning formats that the browser cannot display into PNG or JPEG first.
 - `viewResult(box, f, j, alive)`: Shows what a conversion made.
-- `TRAIN`: A small train seen from the side, with three windows, drawn around 0,0.
 - `svgPath(d, props)`: An SVG path element.
 - `drawMap()`: Draws the coloured lines on the start page, from the real positions of the format names.
 - `drawRoute()`: Draws the line above the columns, with the train as progress marker.
-- `GOALS`: The advice under "Which format should you choose?": the goal, the format, and the reason.
-- `STOP`: Shorter names for the map.
-- `buildGuide()`: Fills in the map, the advice, the format list, the samples and the credits.
+- `trip`: The trip in the planner. `mine` is true once the person has chosen it, so that it is also used for files that are dropped.
+- `showTrip({ from, to }, { ride })`: Shows a trip: fills both lists, colours the line, and lets the train run.
+- `chooseTrip(next, { scroll })`: A trip that the person chose: it also goes into the address, so that it can be shared and bookmarked.
+- `followTrip(fresh)`: Converts new files as planned, when they are of the planned kind.
+- `openAndFollow(list)`: Opens files that the person picked, dropped or pasted, and follows the plan.
+- `trace(stop)`: While a stop of the map is pointed at, only the formats it can become stay bright.
+- `buildGuide()`: Fills in the map, the planner, the advice, the format list, the samples and the credits.
 - `aboutFormat(id)`: Opens the box with details about one format.
-- `CREDITS`: The libraries and typefaces inside the page.
 - `SAMPLE_REPORT`: The text of the sample report.
 - `SAMPLES`: The sample files, made by the converter itself when they are opened.
+- `startSite()`: Keeps the page on the device, and offers to fetch the engines that were not needed yet.
 - `pickFiles(accept, { folder, then })`: Phones and tablets grey out the types they do not know, so there any file can be chosen.
 - `typedFile(text, html)`: Pasted or typed text as a file, with its format worked out from the contents.

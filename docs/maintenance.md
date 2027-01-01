@@ -12,14 +12,15 @@ What keeps the project healthy: updates, releases, the parts that need care now 
 
 ## Through the year
 
-| When                    | What                                                                                                                               |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| When something comes in | Answer issues. Make a small file that shows the problem, and add it as a test                                                      |
-| Every month             | Go through Dependabot’s pull requests. Run `npm audit`                                                                             |
-| Every three months      | Try the page in the current Chrome, Firefox and Safari, on a phone too. Open a few results in Word, Excel and PowerPoint           |
-| Once a year             | Raise the Node.js version in `.nvmrc` to the current long-term one. Read the [known limits](#known-limits) again: some may be gone |
+| When                                   | What                                                                                                                               |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Every week, while the website is young | Look at the issues and at Search Console                                                                                           |
+| When something comes in                | Answer issues. Make a small file that shows the problem, and add it as a test                                                      |
+| Every month                            | Go through Dependabot’s pull requests. Run `npm audit`                                                                             |
+| Every three months                     | Try the page in the current Chrome, Firefox and Safari, on a phone too. Open a few results in Word, Excel and PowerPoint           |
+| Once a year                            | Raise the Node.js version in `.nvmrc` to the current long-term one. Read the [known limits](#known-limits) again: some may be gone |
 
-There is no server, no database and no key that could expire. If nobody touches the project for two years, the page still works.
+The website needs nothing but a server that sends files: no database and no key that could expire, except for the certificate for HTTPS, which certbot and Caddy renew by themselves. If nobody touches the project for two years, the page still works.
 
 ## Updates
 
@@ -55,16 +56,16 @@ Steps:
 
 1. Write the new version into `package.json`, and run `npm install` so that `package-lock.json` has it too.
 2. In `CHANGELOG.md`, give the changes a heading with the version and the date.
-3. `npm run build`, `npm run docs`, `npm run check`, `npm test`.
+3. `npm run build`, `npm run docs`, `npm run check`, `npm test`, `EDITION=site npm test`, and `FUZZ=10 SEED=` with a number of your choice, `npm run test:attack`.
 4. Try what the tests cannot:
    - open the page from disk in Chrome, Firefox and Safari, and convert one file of each group
    - drop a folder, paste a table, read a scan
    - open a result in Word, Excel, PowerPoint and Adobe Reader
    - open the page on a phone
 5. Commit, and bring it to `main`, with a pull request if your rules ask for one.
-6. On GitHub: Releases, “Draft a new release”. Create the tag, which is `v` and the version, such as `v1.1.0`. Copy the changes into the text, and publish.
+6. On GitHub: Releases, “Draft a new release”. Create the tag, which is `v` and the version, such as `v1.2.0`. Copy the changes into the text, and publish.
 
-GitHub then adds `interchange.html` and the licence texts to the release, and puts the page on the website if Pages is switched on. A tag that does not match the version stops this with a message.
+GitHub then adds `interchange.html`, the website as a ZIP and the licence texts to the release, and puts the website on GitHub Pages if that is switched on. Your own server gets the new version [by hand](deployment.md#update-it). A tag that does not match the version stops this with a message.
 
 If the page is also published as a Claude artifact, update it there as well: [Deployment](deployment.md#claude-artifact).
 
@@ -88,6 +89,7 @@ These change rarely, and each has a script or a note:
 
 - **Fonts in PDFs**: `scripts/fonts.py` makes them from the originals in `assets/fonts/source`. Run it when a character is missing in PDFs that the typeface does have.
 - **Data for reading scans**: `assets/ocr/eng.traineddata` is the English file from [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast). [Development](development.md#build-in-another-language-for-scans) explains how to add a language.
+- **Icons and the sharing picture of the website**: `node scripts/pictures.mjs`, after a change to the sign or the colours.
 - **Screenshots in this documentation**: `node scripts/screenshots.mjs`, after a change to the look of the page.
 
 ## Known limits
@@ -123,6 +125,12 @@ What does not work today, although somebody might expect it. Most of it is also 
 - Scripts that the built-in fonts lack are drawn with the fonts of the device. The same file can therefore look different on another computer.
 - Password protection cannot be added to a result.
 
+### The website
+
+- On hosts that cannot send headers, such as GitHub Pages, other websites can show the page inside themselves.
+- The service worker was tested in Chromium. Playwright cannot watch it in Firefox and WebKit.
+- Docker’s image could not be built where this was developed; its nginx configuration was tested with a real nginx.
+
 ### Scans
 
 - Only printed text. English is built in, and other languages are added by hand.
@@ -134,7 +142,7 @@ In the order of how much people would gain from them:
 
 1. **Join, split and turn PDFs** without changing the pages. This needs a writer that copies pages, for which [pdf-lib](https://github.com/Hopding/pdf-lib) or its successors could serve.
 2. **Tables with only horizontal lines** in PDFs. Collect fifty such files first, and work with the comparison described in [Testing](testing.md#comparing-many-pdfs).
-3. **More languages for scans**, loaded from the same website as the page when it runs on one. That needs an exception in the page’s policy.
+3. **More languages for scans**, as further engines of the website edition. They would load like the others and need no change to the policy.
 4. **Headers and footers of Word files**, at least the page numbers.
 5. **Pictures in old Word files.**
 6. **A page in other languages.** All texts are in `src/page.html`, `src/60-formats.js` and `src/70-app.js`, and in the messages of readers and writers. They would have to move into one table for each language.
