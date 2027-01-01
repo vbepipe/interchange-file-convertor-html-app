@@ -3,17 +3,23 @@
  *
  *   BROWSER=chromium|firefox|webkit    which browser to use (chromium unless set)
  *   BROWSER_PATH=/path/to/browser      an installed browser instead of the one Playwright downloads
+ *   EDITION=site                       the website from dist/site instead of the page in one file
  */
 import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as playwright from 'playwright';
+import { serve } from './server.mjs';
 
 export const root = path.resolve(import.meta.dirname, '..');
 export const BROWSER = process.env.BROWSER || 'chromium';
 const FIXTURES = path.join(root, 'test/fixtures');
 export const PAGE = path.join(root, 'dist/interchange.html');
+/** The website, as it is uploaded. */
+export const SITE = path.join(root, 'dist/site/public');
+const onSite = process.env.EDITION === 'site';
+let website;
 
 export const fixture = name => path.join(FIXTURES, name);
 /** Every test file, without the scripts and notes that go with them. */
@@ -27,8 +33,14 @@ export const fixtures = fs
  * Opens the page in a new browser. It is opened from disk on purpose: browsers allow such a page the least,
  * so what works there works everywhere. Mistakes in the page's own code are collected in `mistakes`.
  */
-export async function openPage({ url = pathToFileURL(PAGE).href, ...options } = {}) {
-  if (!fs.existsSync(PAGE)) throw new Error('dist/interchange.html is missing. Run "npm run build" first.');
+export async function openPage({ url, ...options } = {}) {
+  if (!fs.existsSync(onSite ? SITE : PAGE)) throw new Error('The page is not built. Run "npm run site" first.');
+  if (onSite && !url) {
+    website ||= await serve(SITE);
+    url = website.url;
+    options = { serviceWorkers: 'block', ...options };
+  }
+  url ||= pathToFileURL(PAGE).href;
   const browser = await playwright[BROWSER].launch({ executablePath: process.env.BROWSER_PATH || undefined });
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true, ...options });
   const page = await context.newPage();

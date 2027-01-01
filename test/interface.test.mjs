@@ -456,7 +456,9 @@ describe('pictures that a text names', () => {
     });
     await page.evaluate(() => sessionStorage.setItem('interchange.sites', '["https://open.example"]'));
     await page.reload();
-    await page.waitForFunction(() => document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]').length === 2);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]')].at(-1).content.startsWith('connect-src'),
+    );
     assert.deepEqual(await page.evaluate(() => window.allowedSites), ['https://open.example']);
     assert.match(await words('#news'), /did not keep your files/);
     const answer = await page.evaluate(() =>
