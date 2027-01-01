@@ -83,11 +83,11 @@ function gatherCode(blocks) {
 function docFromRtf(bytes) {
   const src = latin1(bytes);
   if (!/^\s*\{\\rtf/.test(src)) throw new UserError('This file is not valid RTF.');
-  const fonts = {};
+  const fonts = Object.create(null);
   const colors = [];
-  const styles = {};
+  const styles = Object.create(null);
   const meta = {};
-  const notes = {};
+  const notes = Object.create(null);
   const n = src.length;
   let ansi = 'windows-1252';
   let defFont = null;
@@ -633,7 +633,7 @@ function docFromRtf(bytes) {
       case 'colortbl':
         for (const q of chunk)
           if (q === ';') {
-            colors.push(rgbSet ? '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('') : null);
+            colors.push(rgbSet ? '#' + rgb.map(v => (v & 255).toString(16).padStart(2, '0')).join('') : null);
             rgb.fill(0);
             rgbSet = false;
           }
@@ -1527,7 +1527,7 @@ function parseMime(bytes) {
     const m = /\r?\n\r?\n/.exec(raw);
     const top = m ? raw.slice(0, m.index) : raw;
     const body = m ? raw.slice(m.index + m[0].length) : '';
-    const h = {};
+    const h = Object.create(null);
     for (const l of top.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)) {
       const k = /^([\w-]+):\s*(.*)$/.exec(l);
       if (k) h[k[1].toLowerCase()] ??= k[2];
@@ -1635,7 +1635,7 @@ function docFromEml(bytes, { web = false } = {}) {
 function docFromMsg(bytes) {
   const ole = new OleFile(bytes);
   const fixed = ole.stream('__properties_version1.0');
-  const numbers = {};
+  const numbers = Object.create(null);
   let time = 0;
   if (fixed) {
     const v = new DataView(fixed.buffer, fixed.byteOffset, fixed.byteLength);
@@ -1711,16 +1711,16 @@ function lzfu(b) {
   let w = pre.length;
   let i = 16;
   let o = 0;
-  const out = new Uint8Array(raw);
-  while (i < b.length && o < raw) {
+  const out = new Uint8Array(Math.min(raw, b.length * 9)); // two bytes never unpack to more than 17
+  while (i < b.length && o < out.length) {
     const f = b[i++];
-    for (let k = 0; k < 8 && o < raw && i < b.length; k++) {
+    for (let k = 0; k < 8 && o < out.length && i < b.length; k++) {
       if ((f >> k) & 1) {
         const x = (b[i++] << 8) | b[i++];
         let off = x >> 4;
         let l = (x & 15) + 2;
         if (off === w) return out.subarray(0, o);
-        while (l-- && o < raw) {
+        while (l-- && o < out.length) {
           const c = d[off];
           off = (off + 1) & 4095;
           out[o++] = c;

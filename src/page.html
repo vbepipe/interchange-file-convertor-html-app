@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-version="{{VERSION}}">
+<html lang="en" data-version="{{VERSION}}" data-edition="{{EDITION}}">
 <head>
 <meta charset="utf-8">
 <script>
@@ -18,17 +18,12 @@ if (!window.claude) {
     // no storage in this window
   }
   window.allowedSites = sites.filter(site => /^https:\/\/[a-z\d.-]+(:\d+)?$/i.test(site)).slice(0, 100);
-  const connect = window.allowedSites.length ? `; connect-src ${window.allowedSites.join(' ')}` : '';
-  policy.content =
-    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'none'; base-uri 'none'" + connect;
+  const connect = `; connect-src ${[...{{OWN}}, ...window.allowedSites].join(' ') || "'none'"}`;
+  policy.content = "{{POLICY}}" + connect;
   document.head.append(policy);
 }
 </script>
-<title>Interchange file converter</title>
-<meta name="claude:search" content="A file converter that runs inside the page and uploads nothing. Drop in a PDF, Word, Excel, Markdown, HTML, CSV, JSON, picture or scanned file, pick a format, check the preview and download the result, one file or many at once. It is drawn like a transit map, with one coloured line for each family of formats, and gives advice on every format. Also known as a document converter, PDF to Word, PDF to Markdown, image to text or OCR tool.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Convert between PDF, Word, Excel, Markdown, HTML, CSV, JSON, pictures and more. Files are read inside the page and never uploaded.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6'/%3E%3Cpath d='M0 10h9l14 12h9' stroke='%23ffb400' stroke-width='5' fill='none'/%3E%3Cpath d='M0 22h9l14-12h9' stroke='%234d8dff' stroke-width='5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fff' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E">
+{{HEAD}}
 <style>
 {{CSS}}
 </style>
@@ -41,9 +36,10 @@ if (!window.claude) {
       Interchange
     </a>
     <nav aria-label="Page">
+      <a href="#trip">Plan</a>
       <a href="#choosing">Which format?</a>
       <a href="#formats">All formats</a>
-      <a href="#limits">Limits</a>
+      <a href="#questions">Questions</a>
     </nav>
   </div>
 </header>
@@ -55,8 +51,8 @@ if (!window.claude) {
     <div class="wrap">
       <div class="intro">
         <h1 id="start-title">Convert files, upload nothing</h1>
-        <p class="lead">Choose a file, pick a format, check the preview and download it. The work happens inside this page, so your files stay on your device.</p>
-        <p class="note err" id="old" hidden>This page cannot start in this browser. Open it in a current version of Chrome, Edge, Firefox or Safari.</p>
+        <p class="lead">A free file converter for PDF, Word, Excel, Markdown, HTML, CSV, JSON, pictures and more. The work happens inside this page, so your files stay on your device.</p>
+        <p class="note err" id="old" hidden>The converter did not start. Reload the page. If that does not help, open it in a current version of Chrome, Edge, Firefox or Safari.</p>
         <noscript><p class="note err">This page needs JavaScript, which is turned off here. Open it in a browser such as Chrome, Edge, Firefox or Safari.</p></noscript>
         <p class="row"><button class="go" id="choose" type="button">Choose files</button><button class="alt" id="paste" type="button">Paste text</button></p>
         <p class="note" id="news" hidden></p>
@@ -64,7 +60,7 @@ if (!window.claude) {
         <div class="samples"><p>Nothing to hand? Open a sample:</p><p class="row" id="samples"></p></div>
       </div>
       <div class="plan">
-        <div class="map" id="map"></div>
+        <div class="map" id="map">{{MAP}}</div>
         <p class="soft key">Round stops can be opened and saved. Ticks can only be opened, and square stops only saved. Select a stop for advice on that format.</p>
       </div>
     </div>
@@ -99,10 +95,27 @@ if (!window.claude) {
     <div id="bar" hidden></div>
   </section>
 
+  <section class="band" id="trip" aria-labelledby="trip-title">
+    <div class="wrap">
+      <h2 id="trip-title">Plan a conversion</h2>
+      <p class="soft">See what is kept and what is not before you start.</p>
+      <div class="ends">
+        <label for="trip-from">From <select id="trip-from" autocomplete="off">{{TRIP_FROM}}</select></label>
+        <button id="trip-turn" type="button" aria-label="Swap the two formats" title="Swap the two formats"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+        <label for="trip-to">To <select id="trip-to" autocomplete="off">{{TRIP_TO}}</select></label>
+      </div>
+      <div class="track" id="track" aria-hidden="true"><i class="st"></i><span class="rail"><svg class="tram" viewBox="-20 -11 40 22" width="58" height="32">{{TRAM}}</svg></span><i class="st"></i></div>
+      <div id="trip-plan" aria-live="polite">{{TRIP}}</div>
+      <p class="row"><button class="go" id="trip-go" type="button">Choose a PDF file</button></p>
+      <h3 class="often">Often needed</h3>
+      <ul id="popular">{{POPULAR}}</ul>
+    </div>
+  </section>
+
   <section class="band blue" id="choosing" aria-labelledby="choosing-title">
     <div class="wrap">
       <h2 id="choosing-title">Which format should you choose?</h2>
-      <ul id="goals"></ul>
+      <ul id="goals">{{GOALS}}</ul>
     </div>
   </section>
 
@@ -112,7 +125,7 @@ if (!window.claude) {
         <h2 id="formats-title">Every format, with its strengths and catches</h2>
         <label class="find" for="find">Find a format <input id="find" type="search" autocomplete="off" placeholder="Such as docx or iPhone"></label>
       </div>
-      <div id="table"></div>
+      <div id="table">{{TABLE}}</div>
     </div>
   </section>
 
@@ -131,12 +144,29 @@ if (!window.claude) {
       </dl>
     </div>
   </section>
+
+  <section class="band" id="questions" aria-labelledby="questions-title">
+    <div class="wrap">
+      <h2 id="questions-title">Questions and answers</h2>
+      <div class="asked">
+        <details open><summary>Is this file converter really free?</summary><p>Yes. There is no account, no watermark, no advertising and no limit on the number of files. The program is open source under the MIT licence, so you may also use it at work, change it and host it yourself.</p></details>
+        <details><summary>Are my files uploaded to a server?</summary><p>No. The page reads and converts them on your own device, and a security policy makes the browser refuse to send them anywhere. To see for yourself, open the page, disconnect from the internet and convert a file.</p></details>
+        <details><summary>How do I convert a PDF to Word?</summary><p>Choose the PDF or drop it on the page, select Word, look at the preview and download the .docx file. The text comes back as paragraphs, lists and tables that you can edit. Pages that are scans are read with OCR.</p></details>
+        <details><summary>How do I turn Markdown with pictures into a PDF?</summary><p>Drop the Markdown file together with its pictures, or the whole folder, or a ZIP of it. If a picture is missing, the page names it and lets you add it. Diagrams, formulas, tables, call-outs and coloured code come through too.</p></details>
+        <details><summary>Can I convert many files at once?</summary><p>Yes. Choose several files, a folder or a ZIP and pick one format for all of them. You can also join them into one document, or tables into one workbook, and download everything as a ZIP.</p></details>
+        <details><summary>Does it work without the internet?</summary>{{OFFLINE}}</details>
+        <details><summary>Can it read scanned documents and photos?</summary><p>Yes, with OCR on your device. Clear print in English works at once, and other languages can be added. “Searchable PDF” keeps the look of the scan and puts the words underneath. Handwriting is not read reliably.</p></details>
+        <details><summary>Which browsers and devices does it work on?</summary><p>Current versions of Chrome, Edge, Firefox and Safari, on computers, tablets and phones. Nothing has to be installed. Very large files need a computer with enough memory.</p></details>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="sign">
   <div class="wrap">
-    <p>Interchange {{VERSION}}. Built on open-source software.</p>
-    <details id="credits"><summary>Libraries and licences</summary><ul></ul><button class="alt" id="show-licences" type="button">Show the full licence texts</button><pre id="licences" hidden tabindex="0"></pre></details>
+    <p>Interchange {{VERSION}}. Developed by Vinayak Patel and Claude, an AI made by Anthropic. Free under the MIT licence.</p>
+    <details id="privacy"><summary>Privacy</summary><p>Your files never leave your device. This page sets no cookies and has no statistics, no advertising and no accounts. It remembers your settings, such as the page size, in this browser only. Pictures on websites are fetched only when you ask for it, and those websites then see your internet address.{{SERVER}}</p></details>
+    <details id="credits"><summary>Libraries and licences</summary><p>Built on open-source software.</p><ul>{{CREDITS}}</ul><button class="alt" id="show-licences" type="button">Show the full licence texts</button><pre id="licences" hidden tabindex="0"></pre></details>
   </div>
 </footer>
 
@@ -155,7 +185,11 @@ if (!window.claude) {
 </dialog>
 
 {{JS}}
-<script>if (!document.documentElement.dataset.ready) document.getElementById('old').hidden = false;</script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  if (!document.documentElement.dataset.ready) document.getElementById('old').hidden = false;
+});
+</script>
 
 <!-- The engines: compressed, as text, and only unpacked when a conversion needs them -->
 {{ENGINES}}

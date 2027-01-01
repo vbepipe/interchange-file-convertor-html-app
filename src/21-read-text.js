@@ -15,7 +15,7 @@ const githubSlug = s =>
 
 /** Settings after a picture or a heading, as in `{width=50%}` or `{#name .class}`. Returns {id, width, height}. */
 function braces(s) {
-  const o = {};
+  const o = Object.create(null);
   for (const [, id, key, a, b, c] of s.matchAll(/#([\w:.-]+)|([\w-]+)=(?:"([^"]*)"|'([^']*)'|([^\s}]+))/g))
     if (id) o.id = id;
     else o[key.toLowerCase()] = a ?? b ?? c;
@@ -79,7 +79,7 @@ async function docFromMarkdown(text, env = {}) {
       /* not front matter after all */
     }
   }
-  const notes = {};
+  const notes = Object.create(null);
   const q = s => esc(s);
   const span = (tex, display) => `<span data-tex="${q(tex.trim())}"${display ? ' data-display="1"' : ''}></span>`;
   // marked asks at every paragraph where the next piece of ours may start. Only this paragraph matters, so the search
@@ -235,7 +235,7 @@ async function docFromMarkdown(text, env = {}) {
   ];
   const md = new marked.Marked({ gfm: true, breaks: !!env.breaks, extensions });
   const toBlocks = src => {
-    const d = new DOMParser().parseFromString(`<body>${md.parse(src)}</body>`, 'text/html');
+    const d = parseMarkup(`<body>${md.parse(src)}</body>`, 'text/html');
     for (const p of d.querySelectorAll('blockquote > p:first-child')) {
       // > [!NOTE], and with a title of its own in Obsidian
       const t = p.firstChild;
@@ -410,16 +410,17 @@ function textList(lines) {
 
 /** Reads a Jupyter notebook: text, code and the saved results. */
 async function docFromNotebook(text, env = {}) {
-  const nb = JSON.parse(text);
+  const nb = parseJson(text);
+  if (!nb || typeof nb !== 'object') throw new UserError('This file is not a notebook.');
   const blocks = [];
   const src = c => (Array.isArray(c) ? c.join('') : String(c ?? ''));
   const lang = nb.metadata?.language_info?.name || nb.metadata?.kernelspec?.language || 'python';
-  const notes = {};
+  const notes = Object.create(null);
   let remote = 0;
   for (const cell of nb.cells || nb.worksheets?.[0]?.cells || []) {
     if (cell.cell_type === 'markdown' || cell.cell_type === 'heading') {
       const d = await docFromMarkdown(
-        cell.cell_type === 'heading' ? '#'.repeat(cell.level || 1) + ' ' + src(cell.source) : src(cell.source),
+        cell.cell_type === 'heading' ? '#'.repeat(clamp(Math.trunc(+cell.level) || 1, 1, 6)) + ' ' + src(cell.source) : src(cell.source),
         {
           ...env,
           resolve: p => {

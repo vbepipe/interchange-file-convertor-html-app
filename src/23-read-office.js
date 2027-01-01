@@ -9,7 +9,7 @@ class OdfReader {
   constructor(files, env = {}) {
     this.files = files;
     this.env = env;
-    this.notes = {};
+    this.notes = Object.create(null);
     this.n = 0;
     this.lists = new Map();
     this.styles = new Map();
@@ -828,15 +828,15 @@ async function docFromEpub(files, env = {}) {
   const spine = pages.filter(s => s.linear);
   const aside = new Map(pages.filter(s => !s.linear).map(s => [s.path, s]));
   const blocks = [];
-  const notes = {};
+  const notes = Object.create(null);
   const idOf = new Map(pages.map(s => [s.path, 'ch-' + slug(s.id)]));
   let remote = 0;
   for (const s of spine) {
     const text = decodeText(files[s.path]).text;
-    let d = new DOMParser().parseFromString(text, 'application/xhtml+xml');
-    if (d.getElementsByTagName('parsererror').length) d = new DOMParser().parseFromString(text, 'text/html');
+    let d = parseMarkup(text, 'application/xhtml+xml');
+    if (d.getElementsByTagName('parsererror').length) d = parseMarkup(text, 'text/html');
     else
-      d = new DOMParser().parseFromString(
+      d = parseMarkup(
         new XMLSerializer()
           .serializeToString(d.documentElement)
           .replace(/<([a-z][\w:]*)([^>]*)\/>/gi, (m, t, a) =>

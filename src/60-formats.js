@@ -461,7 +461,13 @@ class Source {
     return true;
   }
   /** A quick look, so the page can describe the file and suggest what to do. */
-  async inspect(cx = {}) {
+  inspect(cx = {}) {
+    return this.look(cx).catch(e => {
+      throw explained(e);
+    });
+  }
+  /** The work of inspect(). */
+  async look(cx) {
     if (this.kind === 'pdf') {
       // a damaged page can keep the engine busy without end, and fill the memory
       if (await Promise.race([this.inspectPdf(), sleep(Source.patience * 1000)])) return this;
@@ -493,9 +499,10 @@ class Source {
       this.info.words = (blocksText(d.blocks).match(/[\p{L}\p{N}]+/gu) || []).length;
       this.info.tables = docTables(d).length;
       this.info.pictures = docImages(d).filter(i => i.bytes).length;
-      const away = docImages(d).filter(i => !i.bytes);
+      const away = docImages(d).filter(i => !i.bytes && !i.broken);
       this.info.remote = uniq(away.map(i => i.url || '').filter(u => /^(https?:)?\/\//i.test(u)));
       this.info.undrawn = d.undrawn || [];
+      this.info.broken = d.broken || [];
       this.info.missing = uniq(
         away
           .filter(i => !/^(https?:)?\/\//i.test(i.url || ''))
@@ -565,6 +572,7 @@ class Source {
     return this.once(key, async () => {
       const d = await this.readDoc(o, env);
       fillContents(d);
+      await checkPictures(d);
       await colourCode(d);
       await drawDiagrams(d);
       return d;
@@ -645,7 +653,7 @@ class Source {
           return bookFromParquet(this.bytes, { name: this.base.slice(0, 31), ...cx });
         default: {
           const book = await bookFromSpreadsheet(this.bytes, { fmt: this.fmt, hidden: o.hidden, password: this.opts.password, ...cx });
-          if (this.fmt === 'dbf') book.sheets[0].name = this.base.slice(0, 31); // the one format here whose table has no name
+          if (this.fmt === 'dbf' && book.sheets.length) book.sheets[0].name = this.base.slice(0, 31); // the one format here whose table has no name
           return book;
         }
       }
@@ -978,6 +986,7 @@ const OPTIONS = {
     ],
   },
   bom: { label: 'Mark as UTF-8 so Excel shows accents', short: 'accents in Excel', type: 'toggle', def: 'auto' },
+  noFormulas: { label: 'Stop texts from running as formulas', short: 'safe formulas', type: 'toggle', def: false },
   types: { label: 'Turn numbers and dates into real values', short: 'real numbers and dates', type: 'toggle', def: true },
   split: { label: 'Give nested lists a sheet of their own', short: 'nested lists', type: 'toggle', def: true },
   indent: {
@@ -1152,6 +1161,20 @@ const perSheet = async (src, o, cx, ext, make) => {
       };
     }),
   );
+};
+/** One CSV or TSV file per sheet, with a warning when a spreadsheet would run some of its texts as formulas. */
+const csvFiles = async (src, o, cx, ext, options) => {
+  let formulas = 0;
+  const files = await perSheet(src, o, cx, ext, sheet => {
+    const made = writeCsv(sheet, { ...options, values: o.csvValues, harmless: !!o.noFormulas });
+    formulas += made.formulas;
+    return made.text;
+  });
+  if (formulas)
+    cx.note?.(
+      `${plural(formulas, 'text')} here ${formulas === 1 ? 'starts' : 'start'} like a formula, and Excel would run ${formulas === 1 ? 'it' : 'them'}. If the file comes from a stranger, turn on “${OPTIONS.noFormulas.label}” in the settings.`,
+    );
+  return files;
 };
 /** Says so when a picture had to be made smaller, because it is more than this browser can draw. */
 const tellSmaller = ({ full, width, height }, o, cx) => {
@@ -1330,13 +1353,10 @@ const TARGETS = {
     ],
   },
   csv: {
-    opts: ['csvDelim', 'csvValues', 'bom'],
-    run: (s, o, cx) => perSheet(s, o, cx, 'csv', t => writeCsv(t, { delim: o.csvDelim, values: o.csvValues, bom: o.bom }).text),
+    opts: ['csvDelim', 'csvValues', 'bom', 'noFormulas'],
+    run: (s, o, cx) => csvFiles(s, o, cx, 'csv', { delim: o.csvDelim, bom: o.bom }),
   },
-  tsv: {
-    opts: ['csvValues'],
-    run: (s, o, cx) => perSheet(s, o, cx, 'tsv', t => writeCsv(t, { delim: '\t', values: o.csvValues, bom: false }).text),
-  },
+  tsv: { opts: ['csvValues', 'noFormulas'], run: (s, o, cx) => csvFiles(s, o, cx, 'tsv', { delim: '\t', bom: false }) },
   json: {
     opts: ['indent', 'nested'],
     run: async (s, o, cx) => [{ name: `${s.base}.json`, text: jsonText((await s.data(o, cx)).value, o) }],
@@ -1608,7 +1628,7 @@ function settle(src, target, chosen = {}) {
 const showsPictures = target => ['doc', 'image'].includes(TARGETS[target].line) || ['html', 'tex'].includes(target);
 /** What could not be read from a file, in sentences, so that nothing is left out silently. */
 function missingParts(src, target) {
-  const { lostPages = [], unsaved = 0, missing = [], remote = [], undrawn = [] } = src.info;
+  const { lostPages = [], unsaved = 0, missing = [], remote = [], undrawn = [], broken = [] } = src.info;
   const out = [];
   const shows = showsPictures(target);
   if (shows && missing.length + remote.length) {
@@ -1618,6 +1638,12 @@ function missingParts(src, target) {
       target === 'html'
         ? `${plural(n, 'picture')} ${n === 1 ? 'is' : 'are'} only linked, not inside the file: ${names}${n > 4 ? ' and more' : ''}.`
         : `${plural(n, 'picture')} ${n === 1 ? 'is' : 'are'} not in the result: ${names}${n > 4 ? ' and more' : ''}.`,
+    );
+  }
+  if (shows && broken.length) {
+    const [are, they] = broken.length === 1 ? ['is', 'it is'] : ['are', 'they are'];
+    out.push(
+      `${plural(broken.length, 'picture')} ${are} not in the result, because ${they} damaged or of a kind that browsers cannot show: ${listed(broken.slice(0, 4))}${broken.length > 4 ? ' and more' : ''}.`,
     );
   }
   if (shows && undrawn.length)
@@ -1655,7 +1681,12 @@ async function convert(src, target, chosen = {}, { progress, signal } = {}) {
     src.opts.encoding = o.encoding;
     src.close();
   }
-  const files = describeFiles(await t.run(src, o, { progress, signal, note: s => notes.push(s) }), target);
+  const files = describeFiles(
+    await t.run(src, o, { progress, signal, note: s => notes.push(s) }).catch(e => {
+      throw explained(e);
+    }),
+    target,
+  );
   signal?.throwIfAborted();
   notes.push(...missingParts(src, target));
   const extra = files.filter(f => f.extra).length;
@@ -1690,6 +1721,7 @@ function guidance(src, target) {
       msg: ['attachments (they are listed)'],
     }[f] || [];
   if ((i.missing?.length || i.remote?.length) && showsPictures(target) && target !== 'html') srcLost.push('the pictures that are missing');
+  if (i.broken?.length && showsPictures(target)) srcLost.push('damaged pictures');
   for (const x of i.losses || [])
     srcLost.push(
       {
@@ -1917,7 +1949,12 @@ function renumberNotes(doc, tag) {
  * Several files as one: pages in turn, or one sheet per file. `chosen` holds the settings, or is a function that gives them for each source.
  * The result also carries what the preview shows, as `src` or `book`.
  */
-async function combine(sources, target, chosen = {}, cx = {}) {
+const combine = (...args) =>
+  combined(...args).catch(e => {
+    throw explained(e);
+  });
+/** The work of combine(). */
+async function combined(sources, target, chosen = {}, cx = {}) {
   const base = `${sources[0].base} and ${sources.length - 1} more`;
   const own = src => (typeof chosen === 'function' ? chosen(src) : chosen);
   const o = settle(sources[0], target, own(sources[0]));
@@ -1954,7 +1991,7 @@ async function combine(sources, target, chosen = {}, cx = {}) {
     return single(bytes, { book });
   }
   const blocks = [];
-  const footnotes = {};
+  const footnotes = Object.create(null);
   let typo = null;
   for (const [i, s] of sources.entries()) {
     cx.progress?.(`Reading ${s.name}`, i / sources.length);
@@ -2040,7 +2077,7 @@ async function openFiles(list, { onError } = {}) {
         const files = unzip(f.bytes);
         for (const [p, b] of Object.entries(files))
           if (b.length && !/(^|\/)(__MACOSX|\.)/.test(p) && !p.endsWith('/'))
-            loose.push({ name: p.split('/').pop(), path: p, bytes: b, packed: true });
+            loose.push({ name: p.split(/[/\\]/).pop(), path: p, bytes: b, packed: true });
         continue;
       }
       ready.push({ ...f, fmt });

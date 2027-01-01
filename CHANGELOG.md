@@ -6,6 +6,36 @@ What changed for the people who use the page, newest first. [Maintenance](docs/m
 
 Nothing so far.
 
+## 1.2.0 – 2027-01-01
+
+Ready for a public website: small to load, found by search engines, and tested against files that mean harm.
+
+### Added
+
+- **A website edition**, made with `npm run site`. The first visit loads about 200 KB instead of 11 MB. It works offline after the first visit, can be installed like an app, and comes with configurations for Apache, nginx, Caddy, Docker, Netlify and Cloudflare Pages.
+- **Plan a conversion**: choose “from” and “to”, and see what is kept and what is not before you begin. Every conversion has an address that can be shared, such as `#md-to-pdf`.
+- Pointing at a stop of the map shows what that format can become.
+- Questions and answers, privacy and authors stand on the page. Everything can be read without JavaScript.
+- iPhone photos (HEIC) and TIFF pictures beside a Markdown file or web page are converted instead of left out.
+- CSV and TSV: a warning when texts would run as formulas in Excel, and a setting that prevents it.
+- The [MIT licence](LICENSE).
+
+### Fixed
+
+- **One damaged picture stopped the whole PDF.** Now the PDF is made, and a note names the picture. Other formats left such pictures out without a word; they name them too.
+- **Drawings (SVG) with text boxes**, as draw.io makes them, could not be converted.
+- **OpenDocument sheets** whose parts come in an unusual order were read by the wrong reader, which lost formats and could fill the memory.
+- Damaged files that kept the page busy without end: a workbook with a cell in row 999,999,999, number formats with a billion digits, dBase files that claim millions of rows, and some TIFF pictures. Reading now ends after a while, with an explanation.
+- A web page with style sheets nested thousands of blocks deep closed the tab in Chrome.
+- A footnote named `__proto__`, colours in Rich Text that are out of range, and mistakes in notebooks gave a general error instead of a result or an explanation.
+- Files nested without end, and YAML that refers to itself, are refused with a sentence that says why.
+
+### Security
+
+- Scripts inside an SVG picture were passed on into e-books and saved pictures. They are taken out now. They never ran in the page itself.
+- Names of results can no longer contain signs that turn the direction of writing, which can hide the real ending of a file.
+- More than 100 tests play an attacker, and a fuzz test damages every test file by chance.
+
 ## 1.1.0 – 2027-01-01
 
 Markdown comes out the way its authors see it, with its pictures.

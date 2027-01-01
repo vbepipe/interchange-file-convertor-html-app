@@ -50,7 +50,7 @@ async function preparePictures(
   }
   // a picture that is only an address becomes a line of text that leads to it, except where the format can point to pictures itself
   const absent = n =>
-    links
+    links && !n.broken
       ? n
       : /^https?:/i.test(n.url || '')
         ? run(`Picture: ${n.alt || /^https?:\/*([^/?#]*)/i.exec(n.url)[1] || n.url}`, { i: true, link: n.url })

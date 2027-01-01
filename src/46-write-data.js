@@ -4,8 +4,10 @@
  * Writes CSV, JSON, YAML, XML, TOML, SQL, SQLite, Parquet, contacts and subtitles.
  */
 
+/** Text that Excel takes for a formula when it opens a CSV file. Numbers and phone numbers such as -5 and +49 30 1234 are not meant. */
+const FORMULA = /^\s*(?:[=@]|[+-].*[(!|])/;
 /** A sheet as CSV or TSV. values: 'clean' gives plain numbers and ISO dates, 'shown' gives what the sheet shows. Returns {text, bom}. */
-function writeCsv(sheet, { delim = ',', values = 'clean', bom = 'auto', header = true } = {}) {
+function writeCsv(sheet, { delim = ',', values = 'clean', bom = 'auto', header = true, harmless = false } = {}) {
   let s = trimSheet(sheet);
   const shown = values === 'shown';
   const comma = delim === ';';
@@ -27,12 +29,20 @@ function writeCsv(sheet, { delim = ',', values = 'clean', bom = 'auto', header =
   }
   const plain = v => (comma && typeof v === 'number' ? rawCell(v).replace('.', ',') : rawCell(v));
   const q = v => (bad.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  let formulas = 0;
+  const guard = v => {
+    if (!FORMULA.test(v)) return v;
+    formulas++;
+    return harmless ? `'${v}` : v;
+  };
   const lines = [];
   for (let r = !header && s.head ? 1 : 0; r < s.rows.length; r++)
-    lines.push(s.rows[r].map((v, c) => q(shown || typeof v === 'string' ? showCell(s, r, c) : plain(v))).join(delim));
+    lines.push(
+      s.rows[r].map((v, c) => q(typeof v === 'string' ? guard(showCell(s, r, c)) : shown ? showCell(s, r, c) : plain(v))).join(delim),
+    );
   const text = lines.join('\r\n') + (lines.length ? '\r\n' : '');
   const mark = bom === true || (bom === 'auto' && /[^\x00-\x7f]/.test(text));
-  return { text: (mark ? '\ufeff' : '') + text, bom: mark };
+  return { text: (mark ? '\ufeff' : '') + text, bom: mark, formulas: harmless ? 0 : formulas };
 }
 /** Any value as JSON, indented as asked. */
 const jsonText = (value, { indent = '2' } = {}) =>

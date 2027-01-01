@@ -341,7 +341,7 @@ class DocxReader {
   constructor(files, env = {}) {
     this.pk = new OfficePackage(files);
     this.env = env;
-    this.notes = {};
+    this.notes = Object.create(null);
     this.fields = [];
     this.losses = new Set();
     this.path = this.pk.byType('', 'officeDocument') || 'word/document.xml';

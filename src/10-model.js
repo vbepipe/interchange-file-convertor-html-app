@@ -53,7 +53,7 @@ const cellOf = (x, extra) => ({
   ...extra,
 });
 /** A new document. */
-const mkDoc = (blocks, meta = {}, extra) => ({ kind: 'doc', meta, blocks, notes: {}, ...extra });
+const mkDoc = (blocks, meta = {}, extra) => ({ kind: 'doc', meta, blocks, notes: Object.create(null), ...extra });
 /** A new workbook. */
 const mkBook = (sheets, meta = {}) => ({ kind: 'book', meta, sheets });
 

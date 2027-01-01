@@ -83,7 +83,7 @@ async function drawDiagrams(doc) {
       const title = d.querySelector('title')?.textContent.trim() || /^\s*(?:title|accTitle)[:\s]+(.+)$/m.exec(b.text)?.[1].trim();
       b.drawing = {
         t: 'img',
-        bytes: utf8(new XMLSerializer().serializeToString(d)),
+        bytes: safeSvg(utf8(new XMLSerializer().serializeToString(d))),
         mime: 'image/svg+xml',
         w: Math.ceil(w),
         h: Math.ceil(h),

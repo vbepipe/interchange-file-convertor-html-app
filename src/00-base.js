@@ -35,6 +35,16 @@ class UserError extends Error {
   }
 }
 
+/** Gives an error that the browser raised a wording that helps: files nested without end, and files that are too large. */
+const explained = e =>
+  /call stack|too much recursion/i.test(e?.message || '')
+    ? new UserError(
+        'This file is nested thousands of levels deep, which no real document is. It is probably damaged, so it cannot be converted.',
+      )
+    : /out of memory|allocation|Invalid (array|string) length/i.test(e?.message || '') && !(e instanceof UserError)
+      ? new UserError('This file is too large for the memory this browser has. Try some of its pages, or a computer with more memory.')
+      : e;
+
 /** The characters that must be escaped in HTML and XML text. */
 const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /** Escapes text for HTML, attribute values included. */
@@ -167,14 +177,20 @@ const splitName = name => {
   const m = /^(.*?)(\.[A-Za-z0-9_]{1,9})?$/s.exec(name);
   return { base: m[1] || name, ext: (m[2] || '').slice(1).toLowerCase() };
 };
-/** A file name that every operating system accepts. */
+/**
+ * A file name that every operating system accepts. Signs that turn the direction of writing go too: they can make a program look like a
+ * document.
+ */
 const safeName = s =>
   String(s)
     .normalize('NFC')
     .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ')
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\x7f]/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120) || 'file';
+    .replace(/^[. ]+/, '')
+    .slice(0, 120)
+    .replace(/[. ]+$/, '')
+    .replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1_') || 'file';
 /** An identifier for headings and anchors: "Costs & fees" becomes "costs-fees". */
 const slug = s =>
   String(s)
@@ -262,6 +278,27 @@ function decodeText(bytes, forced) {
 
 /* ---------- packed engines ---------- */
 
+/**
+ * Where the engines lie when they are not in the page: {id: [address, checksum]}. Only the edition for web servers has this, and the
+ * build fills it in (scripts/site.mjs). In the page that is one file it stays null.
+ */
+const PARTS = null;
+/** Fetches one engine from beside the page. The checksum makes sure that it is the one this page was built with. */
+async function fetchPart(id) {
+  const [address, integrity] = PARTS[id];
+  let answer;
+  try {
+    answer = await fetch(new URL(address, document.baseURI), { integrity, credentials: 'omit' });
+  } catch {
+    throw new UserError(
+      navigator.onLine === false
+        ? 'This conversion needs a part of the page that is not on your device yet. Connect to the internet once, and try again.'
+        : 'A part that this conversion needs could not be loaded. Check your connection, reload the page, and try again.',
+    );
+  }
+  if (!answer.ok) throw new UserError('The page has been updated since you opened it. Reload it, and try again.');
+  return new Uint8Array(await answer.arrayBuffer());
+}
 /** Loader for the engines, which sit in the page as compressed text (see docs/architecture.md). Each is unpacked once, when it is first needed. */
 const Packs = (() => {
   const cache = new Map();
@@ -280,7 +317,8 @@ const Packs = (() => {
     return map.get(key);
   };
 
-  async function unpack(id) {
+  /** The compressed bytes of an engine that lies in the page. */
+  async function findPart(id) {
     let node = document.getElementById('pk-' + id);
     // While the page is still arriving, a later sibling proves this block is complete.
     if (!node || !node.nextElementSibling) {
@@ -289,7 +327,10 @@ const Packs = (() => {
     }
     if (!node) throw new UserError(`This copy of the page is missing a part it needs (${id}). Reload it, or download the file again.`);
     const b64 = node.textContent.trim();
-    const packed = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : b64ToBytes(b64);
+    return Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : b64ToBytes(b64);
+  }
+  async function unpack(id) {
+    const packed = PARTS ? await fetchPart(id) : await findPart(id);
     if (typeof DecompressionStream === 'function') {
       try {
         return new Uint8Array(
@@ -329,6 +370,9 @@ const Packs = (() => {
   };
   return api;
 })();
+
+/** How long a library may take to read a file, in milliseconds: generous even on a phone, but not endless. */
+const patienceFor = bytes => 30_000 + bytes.length / 50;
 
 /** What runs inside every background worker: it waits for the WebAssembly, then answers calls. It sees nothing of the page. */
 function workerMain(glue) {
@@ -396,12 +440,20 @@ function makeWorker(packIds, glue, wasmIds = []) {
       throw e;
     }));
   const api = {
-    async call(name, args = [], { transfer = [], progress, signal } = {}) {
+    /** `patience` is how many milliseconds an answer may take. After that the worker is ended and the person gets an explanation. */
+    async call(name, args = [], { transfer = [], progress, signal, patience = 0 } = {}) {
       await start();
       if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
       const id = ++seq;
+      let clock = 0;
       return new Promise((ok, fail) => {
         waiting.set(id, { ok, fail, progress });
+        if (patience)
+          clock = setTimeout(() => {
+            if (!waiting.delete(id)) return;
+            fail(new UserError('Reading this file takes far longer than its size explains, so the page stopped. It is probably damaged.'));
+            api.stop();
+          }, patience);
         signal?.addEventListener(
           'abort',
           () => {
@@ -413,7 +465,7 @@ function makeWorker(packIds, glue, wasmIds = []) {
           { once: true },
         );
         worker.postMessage({ id, name, args }, transfer);
-      });
+      }).finally(() => clearTimeout(clock));
     },
     stop() {
       worker?.terminate();
@@ -443,15 +495,27 @@ function zipFiles(files, { storeFirst } = {}) {
 const UNPACK_LIMIT = 2e9;
 /** The message for an archive that is over the limit. */
 const tooLarge = () => new UserError('This file unpacks to more than 2 GB, which is more than a browser tab can hold.');
-/** Opens a ZIP, or an Office file, which is a ZIP too: {path: bytes}. */
-function unzip(bytes) {
+/**
+ * Whether something unpacks to a suspicious size. Real documents shrink to a tenth or a fiftieth. Shrinking to less than a three hundredth
+ * and still being large is only reached by files that are made to fill the memory.
+ */
+const isBomb = (packedSize, size) => size > 5e7 && size > packedSize * 300;
+/** The message for such a file. */
+const bomb = () => new UserError('This file unpacks to a size that no real document has. It is damaged, or made to fill the memory.');
+/** Looks at what a ZIP says it holds, without unpacking it. For libraries that unpack by themselves. */
+function checkArchive(bytes) {
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) unzip(bytes, false);
+}
+/** Opens a ZIP, or an Office file, which is a ZIP too: {path: bytes}. With `keep` false it only checks the sizes. */
+function unzip(bytes, keep = true) {
   let total = 0;
   try {
     return fflate.unzipSync(bytes, {
       filter: f => {
         total += f.originalSize;
         if (total > UNPACK_LIMIT) throw tooLarge();
-        return true;
+        if (isBomb(f.size, f.originalSize)) throw bomb();
+        return keep;
       },
     });
   } catch (e) {
@@ -462,18 +526,38 @@ function unzip(bytes) {
 /** Opens a .gz file, which holds one file. */
 function gunzip(bytes) {
   const n = bytes.length;
-  if (n > 18 && new DataView(bytes.buffer, bytes.byteOffset + n - 4, 4).getUint32(0, true) > UNPACK_LIMIT) throw tooLarge();
+  const size = n > 18 ? new DataView(bytes.buffer, bytes.byteOffset + n - 4, 4).getUint32(0, true) : 0;
+  if (size > UNPACK_LIMIT) throw tooLarge();
+  if (isBomb(n, size)) throw bomb();
   try {
     return fflate.gunzipSync(bytes);
   } catch {
     throw new UserError('This file is damaged or incomplete, so its contents could not be unpacked.');
   }
 }
+/** How deep the braces of a style sheet are nested. */
+function deepest(css) {
+  let now = 0;
+  let most = 0;
+  for (const c of css) {
+    if (c === '{') most = Math.max(most, ++now);
+    else if (c === '}') now = Math.max(0, now - 1);
+  }
+  return most;
+}
+/** Style sheets nested thousands of blocks deep crash the tab in Chromium, even when nothing is shown. Empties such sheets. */
+const tameStyles = text =>
+  /<style/i.test(text) && deepest(text) > 500
+    ? text.replace(/(<style[^>]*>)([\s\S]*?)(<\/style|$)/gi, (all, start, css, end) => (deepest(css) > 500 ? start + end : all))
+    : text;
+/** Parses markup from a file. Nothing in it runs, loads or is shown. */
+const parseMarkup = (text, type) => new DOMParser().parseFromString(tameStyles(text), type);
+
 /** Reads XML. Stray ampersands, the most common mistake in hand-made files, are repaired. */
 const parseXml = text => {
   if (typeof text !== 'string') text = decodeText(text).text;
   const parse = t => {
-    const d = new DOMParser().parseFromString(t, 'application/xml');
+    const d = parseMarkup(t, 'application/xml');
     return [d, d.getElementsByTagName('parsererror')[0]];
   };
   let [d, err] = parse(text);
@@ -698,11 +782,11 @@ const canvasBlob = (canvas, mime = 'image/png', q) =>
 /** The same as canvasBlob, but as bytes. */
 const canvasBytes = async (canvas, mime, q) => new Uint8Array(await (await canvasBlob(canvas, mime, q)).arrayBuffer());
 
-/** Decodes a picture with an <img> element, for types that createImageBitmap does not take. */
-function loadImageElement(blob) {
+/** Decodes a picture with an <img> element, for types that createImageBitmap does not take. Takes a blob or an address. */
+function loadImageElement(from) {
   return new Promise((ok, fail) => {
     const img = new Image();
-    const url = URL.createObjectURL(blob);
+    const url = typeof from === 'string' ? from : URL.createObjectURL(from);
     img.onload = () => {
       ok(img);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -717,6 +801,7 @@ function loadImageElement(blob) {
 /** Any picture the browser can show, drawn upright onto a canvas. `max` limits the longer side. */
 async function toCanvas(bytes, mime, { max = 0, scale = 1, background } = {}) {
   let src;
+  let boxes = '';
   let w;
   let h;
   if (mime === 'image/svg+xml') {
@@ -727,7 +812,9 @@ async function toCanvas(bytes, mime, { max = 0, scale = 1, background } = {}) {
       /<svg([^>]*)>/i,
       (m, a) => `<svg${a.replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*')/gi, '')} width="${s.w}" height="${s.h}">`,
     );
-    src = await loadImageElement(new Blob([text], { type: mime }));
+    // Drawings with text boxes, as draw.io makes them, lock the canvas they are painted on. From a data: address they do not, except in Safari.
+    boxes = /<foreignObject/i.test(text) && text;
+    src = await loadImageElement(boxes ? `data:${mime};charset=utf-8,${encodeURIComponent(text)}` : new Blob([text], { type: mime }));
     w = s.w * scale;
     h = s.h * scale;
   } else {
@@ -754,5 +841,20 @@ async function toCanvas(bytes, mime, { max = 0, scale = 1, background } = {}) {
   x.imageSmoothingQuality = 'high';
   x.drawImage(src, 0, 0, c.width, c.height);
   src.close?.();
+  if (boxes && !readable(x))
+    return toCanvas(utf8(boxes.replace(/<foreignObject[\s\S]*?<\/foreignObject>|<foreignObject[^>]*\/>/gi, '')), mime, {
+      max,
+      scale,
+      background,
+    });
   return c;
+}
+/** Whether the pixels of a canvas can be read. The browser forbids it after painting something it does not trust. */
+function readable(context) {
+  try {
+    context.getImageData(0, 0, 1, 1);
+    return true;
+  } catch {
+    return false;
+  }
 }

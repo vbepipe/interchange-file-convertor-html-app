@@ -34,7 +34,9 @@ const sheetWorker = makeWorker(['xlsx'], () => {
         const ws = wb.Sheets[name];
         if (!ws || ws['!type'] === 'chart') return;
         const state = wb.Workbook?.Sheets?.[si]?.Hidden || 0;
-        const data = ws['!data'] || [];
+        // a damaged file can name a row or column far beyond what any spreadsheet has
+        const data = (ws['!data'] || []).slice(0, 1048576);
+        for (const r in data) if (data[r]?.length > 16384) data[r].length = 16384;
         const rows = [];
         const fmt = [];
         const disp = [];
@@ -183,15 +185,26 @@ const sheetWorker = makeWorker(['xlsx'], () => {
 /** Reads .xlsx, .xls, .xlsb, .numbers, .dbf and .ods. Hidden sheets are left out unless asked for. */
 async function bookFromSpreadsheet(bytes, { hidden = false, password, signal, fmt } = {}) {
   const apple = fmt === 'numbers';
+  if (fmt === 'dbf' && bytes.length > 32) {
+    // the header says how many records follow; a damaged one can claim billions
+    const v = new DataView(bytes.buffer, bytes.byteOffset);
+    const room = Math.floor((bytes.length - v.getUint16(8, true)) / (v.getUint16(10, true) || 1));
+    if (v.getUint32(4, true) > Math.max(0, room)) {
+      bytes = bytes.slice();
+      new DataView(bytes.buffer).setUint32(4, Math.max(0, room), true);
+    }
+  }
   let r;
   if (
+    fmt === 'ods' ||
     latin1(bytes, 0, 120).includes('opendocument.spreadsheet') ||
     (/^\s*<\?xml/.test(latin1(bytes, 0, 60)) && latin1(bytes, 0, 9000).includes('opendocument.spreadsheet'))
   )
     r = await readOds(bytes);
   else
     try {
-      r = await sheetWorker.call('read', [bytes, { password }], { signal });
+      checkArchive(bytes);
+      r = await sheetWorker.call('read', [bytes, { password }], { signal, patience: patienceFor(bytes) });
     } catch (e) {
       if (e.message === 'PASSWORD')
         throw new UserError(
@@ -261,11 +274,13 @@ function excelFormat(style, all, depth = 0) {
   for (const n of style.children) {
     const a = k => attr(n, k);
     const long = a('style') === 'long';
-    const dec = +(a('decimal-places') || 0);
+    // no number has more digits than that, whatever a damaged file says
+    const digits = (k, or = 0) => clamp(Math.trunc(+(a(k) ?? or)) || 0, 0, 30);
+    const dec = digits('decimal-places');
     switch (n.localName) {
       case 'number': {
-        const min = +(a('min-integer-digits') ?? 1);
-        const md = Math.min(dec, +(a('min-decimal-places') ?? dec));
+        const min = digits('min-integer-digits', 1);
+        const md = Math.min(dec, digits('min-decimal-places', dec));
         const g = a('grouping') === 'true';
         s +=
           a('decimal-places') === null && !g && min <= 1
@@ -275,7 +290,7 @@ function excelFormat(style, all, depth = 0) {
         break;
       }
       case 'scientific-number':
-        s += `0${dec ? '.' + '0'.repeat(dec) : ''}E+${'0'.repeat(+(a('min-exponent-digits') || 2))}`;
+        s += `0${dec ? '.' + '0'.repeat(dec) : ''}E+${'0'.repeat(digits('min-exponent-digits', 2) || 2)}`;
         break;
       case 'fraction':
         s += '# ?/?';
@@ -828,7 +843,27 @@ async function parseYaml(text) {
     if (e) throw new UserError(`This YAML has a mistake${e.mark ? ` on line ${e.mark.line + 1}` : ''}: ${e.reason || e.message}.`);
   }
   docs = docs.filter(d => d !== undefined && d !== null);
+  countValues(docs);
   return plainDates(docs.length === 1 ? docs[0] : docs);
+}
+/**
+ * In YAML one value can stand in many places. Twelve lines can so become a billion values, and a value can even contain itself.
+ * Counts what would come out, without building it, and refuses too much.
+ */
+function countValues(value, sizes = new Map()) {
+  if (!value || typeof value !== 'object' || value instanceof Date) return 1;
+  const known = sizes.get(value);
+  if (known === 0) throw new UserError('This YAML contains a value that refers to itself, so it has no end.');
+  if (known) return known;
+  sizes.set(value, 0);
+  let n = 1;
+  for (const v of Object.values(value)) n += countValues(v, sizes);
+  if (n > 2e7)
+    throw new UserError(
+      'This YAML repeats its values so often that more than 20 million would come out, which is more than a browser can hold.',
+    );
+  sizes.set(value, n);
+  return n;
 }
 /** Reads TOML. */
 async function parseToml(text) {
@@ -854,7 +889,7 @@ function xmlToData(text) {
     return t;
   };
   const go = n => {
-    const o = {};
+    const o = Object.create(null);
     let text = '';
     for (const a of n.attributes) if (!/^xmlns(:|$)/.test(a.name)) o['@' + a.name] = typed(a.value); // an XML name can equal a built-in one, such as constructor
     for (let c = n.firstChild; c; c = c.nextSibling) {
@@ -892,7 +927,7 @@ const unfold = t =>
 const vLine = l => {
   const m = /^([^:;]+)((?:;(?:[^":]|"[^"]*")*)?):(.*)$/s.exec(l);
   if (!m) return null;
-  const p = {};
+  const p = Object.create(null);
   for (const x of m[2].split(';').filter(Boolean)) {
     const [k, v = ''] = x.split('=');
     const key = v ? k.toUpperCase() : 'TYPE';
@@ -940,7 +975,7 @@ function bookFromVcf(text) {
   for (const card of unfold(text)
     .split(/BEGIN:VCARD/i)
     .slice(1)) {
-    const o = {};
+    const o = Object.create(null);
     const put = (k, v) => {
       if (v) o[k] = o[k] ? `${o[k]}; ${v}` : v;
     };
@@ -1035,7 +1070,7 @@ function bookFromIcs(text) {
   };
   for (const l of unfold(text).split('\n')) {
     if (/^BEGIN:(VEVENT|VTODO)/i.test(l)) {
-      o = {};
+      o = Object.create(null);
       depth = 0;
       continue;
     }
@@ -1250,7 +1285,7 @@ const parquetWorker = makeWorker(['parquet'], () => ({
 async function bookFromSqlite(bytes, { signal } = {}) {
   let r;
   try {
-    r = await sqlWorker.call('read', [bytes], { signal });
+    r = await sqlWorker.call('read', [bytes], { signal, patience: patienceFor(bytes) });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new UserError(
@@ -1265,7 +1300,7 @@ async function bookFromSqlite(bytes, { signal } = {}) {
 /** A Parquet file as one sheet. */
 async function bookFromParquet(bytes, { name = 'Data', signal } = {}) {
   try {
-    const r = await parquetWorker.call('read', [bytes], { signal });
+    const r = await parquetWorker.call('read', [bytes], { signal, patience: patienceFor(bytes) });
     return mkBook([{ name, rows: r.rows, head: true }]);
   } catch (e) {
     if (e.name === 'AbortError') throw e;
@@ -1336,7 +1371,7 @@ async function openPicture(bytes, mime, { signal } = {}) {
     }
     let r;
     try {
-      r = await pictureWorker.call(mime === 'image/heic' ? 'heic' : 'tiff', [bytes], { signal });
+      r = await pictureWorker.call(mime === 'image/heic' ? 'heic' : 'tiff', [bytes], { signal, patience: patienceFor(bytes) });
     } catch (e) {
       if (e.name === 'AbortError') throw e;
       throw new UserError('This picture could not be opened. It may be damaged, or use a variant this page does not know.');
@@ -1351,6 +1386,10 @@ async function openPicture(bytes, mime, { signal } = {}) {
       frames.push({ canvas: c, w: f.w, h: f.h });
     }
     return { kind: 'image', frames };
+  }
+  if (mime === 'image/svg+xml') {
+    bytes = safeSvg(bytes);
+    if (!bytes) throw new UserError('This drawing is damaged, or it repeats its shapes far more often than a browser can draw.');
   }
   let c;
   try {

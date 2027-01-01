@@ -6,24 +6,6 @@
 
 /** An element by its id. */
 const $ = id => document.getElementById(id);
-/** Builds an element: h('button.go', { onclick }, 'Text', child). Strings are always text, never markup. */
-function h(spec, props, ...children) {
-  const [tag, ...classes] = spec.split('.');
-  const el = document.createElement(tag || 'div');
-  if (classes.length) el.className = classes.join(' ');
-  if (props !== undefined && (props === null || props instanceof Node || Array.isArray(props) || typeof props !== 'object')) {
-    children.unshift(props);
-    props = null;
-  }
-  for (const [k, v] of Object.entries(props || {})) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v;
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
-  return el;
-}
 /** Replaces what is inside `host`, keeping the keyboard focus on the element with the same id. */
 function swap(host, ...nodes) {
   const id = host.contains(document.activeElement) && document.activeElement.id;
@@ -37,12 +19,6 @@ const say = text => {
     $('say').textContent = text;
   }, 60);
 };
-/** Text with a capital first letter. */
-const upper = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
-/** The coloured label of a format, such as DOCX. */
-const badge = id =>
-  h('span.bul', { 'data-line': (TARGETS[id] || FORMATS[id]).line }, (id === 'spdf' ? 'pdf' : FORMATS[id].ext).toUpperCase());
-
 /** What each result is for, in a few words. */
 const WHY = {
   pdf: 'to send or print',
@@ -412,7 +388,7 @@ async function fetchPictures(got) {
 function closeNetwork() {
   const policy = document.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
-  policy.content = "connect-src 'none'";
+  policy.content = `connect-src ${PARTS ? "'self'" : "'none'"}`;
   document.head.append(policy);
 }
 
@@ -532,11 +508,10 @@ async function inspect(f) {
 /** Any error as a sentence for the person. Unexpected errors also go to the browser's console. */
 const messageOf = e => {
   if (!(e instanceof UserError)) console.error(e);
+  e = explained(e);
   return e instanceof UserError
     ? e.message
-    : /memory|allocation|Invalid array length|Invalid string length/i.test(e?.message || '')
-      ? 'This file is too large for the memory this browser has. Try some of its pages, or a computer with more memory.'
-      : 'Something in this file could not be read. It may be damaged, or use a feature this page does not know.';
+    : 'Something in this file could not be read. It may be damaged, or use a feature this page does not know.';
 };
 /** Drops the joined result, because the list of files has changed. */
 function dropJoint() {
@@ -1767,7 +1742,7 @@ const view = {
   /** A web page, in a frame that runs nothing and loads nothing from the network, whatever the page contains. */
   html(box, html) {
     const f = h('iframe', { sandbox: '', title: 'Preview' });
-    f.srcdoc = html
+    f.srcdoc = tameStyles(html)
       .replace(/<a (?=[^>]*href=["']?(?!["']?#))/gi, '<a target="_blank" ')
       .replace(/^(\s*<!doctype[^>]*>)?/i, m => m + NO_NETWORK);
     box.style.overflow = 'hidden';
@@ -2107,8 +2082,6 @@ async function viewResult(box, f, j, alive) {
 
 /* ---------- the lines: the map at the start, and the route of the current conversion ---------- */
 
-/** A small train seen from the side, with three windows, drawn around 0,0. */
-const TRAIN = ['M-19-10h26q13 0 13 13v3q0 4-4 4h-35q-3 0-3-3v-14q0-3 3-3z', 'M-17-6v6h7v-6zM-7-6v6h7v-6zM3-6v6h11q-2-6-8-6z'];
 /** An SVG path element. */
 const svgPath = (d, props) => {
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -2210,106 +2183,96 @@ function drawRoute() {
 
 /* ---------- guidance on the page ---------- */
 
-/** The advice under "Which format should you choose?": the goal, the format, and the reason. */
-const GOALS = [
-  ['Change the text of a PDF', 'docx', 'Text, lists and tables come back as normal, editable content.'],
-  ['Give a document to an AI tool', 'md', 'Small and clean, and it keeps headings, links and tables.'],
-  ['Send something that looks the same for everyone', 'pdf', 'The fonts are built in, so nothing moves.'],
-  ['Put a document on a website', 'html', 'Choose “Clean code only” to paste it into a site editor.'],
-  ['Read on a phone or e-reader', 'epub', 'The text reflows to the size you like.'],
-  ['Turn notes into slides', 'pptx', 'Each heading becomes a slide, and lists become bullets.'],
-  ['Work with numbers from a PDF or web page', 'xlsx', 'Numbers and dates become real values you can add up.'],
-  ['Move a table between two programs', 'csv', 'Almost everything can read it.'],
-  ['Use a table in code', 'json', 'You get one record per row, named by column.'],
-  ['Load a table into a database', 'sql', 'Choose SQLite for one ready-made file, or Parquet for analysis.'],
-  ['Search or copy from a scan', 'spdf', 'The pages look the same, with the words added underneath.'],
-  ['Share photos from an iPhone', 'jpg', 'HEIC opens on Apple devices; JPG opens everywhere.'],
-];
-/** Shorter names for the map. */
-const STOP = {
-  doc: 'Word .doc',
-  odt: 'ODT',
-  ppt: 'PPT slides',
-  odp: 'ODP slides',
-  msg: 'Outlook',
-  mht: 'Saved page',
-  ipynb: 'Notebook',
-  srt: 'SRT',
-  vtt: 'WebVTT',
-  xls: 'Excel .xls',
-  xlsb: 'Excel .xlsb',
-  ods: 'ODS',
-  numbers: 'Numbers',
-};
-/** Fills in the map, the advice, the format list, the samples and the credits. */
-function buildGuide() {
-  const all = Object.values(FORMATS);
-  $('map').append(
-    ...Object.entries(LINES).map(([l, name]) =>
-      h(
-        'div',
-        { 'data-line': l },
-        h('h2', name),
-        h(
-          'ul',
-          all
-            .filter(f => f.line === l)
-            .map(f =>
-              h(
-                'li',
-                h(
-                  `button.stop${f.opens && f.saves ? '' : f.opens ? '.tick' : '.square'}`,
-                  { type: 'button', onclick: () => aboutFormat(f.id) },
-                  STOP[f.id] || f.name,
-                ),
-              ),
-            ),
-        ),
-      ),
+/** The trip in the planner. `mine` is true once the person has chosen it, so that it is also used for files that are dropped. */
+const trip = { from: 'pdf', to: 'docx', mine: false };
+/** Shows a trip: fills both lists, colours the line, and lets the train run. */
+function showTrip({ from, to }, { ride = true } = {}) {
+  const all = goesTo(from);
+  if (!all.includes(to)) [to] = targetsFor(typical(from)).best;
+  Object.assign(trip, { from, to });
+  swap(
+    $('trip-from'),
+    tripChoices(
+      Object.values(FORMATS)
+        .filter(f => f.opens)
+        .map(f => f.id),
+      from,
     ),
   );
-  $('goals').append(...GOALS.map(([goal, id, text]) => h('li', h('b', goal), h('span.bul', TARGETS[id].name), h('span', text))));
-  const table = () => {
-    const q = $('find').value.trim().toLowerCase().replace(/^\./, '');
-    const groups = Object.entries(LINES)
-      .map(([l, name]) => [
-        l,
-        name,
-        all.filter(f => f.line === l && (!q || [f.name, f.id, ...f.exts, f.good, f.watch, name].join(' ').toLowerCase().includes(q))),
-      ])
-      .filter(g => g[2].length);
-    const lab = t => h('span.lab', t + ' ');
-    swap(
-      $('table'),
-      groups.length
-        ? groups.map(([l, name, list]) =>
-            h(
-              'details',
-              { 'data-line': l, open: !!q || innerWidth >= 680 },
-              h('summary', name, h('span', plural(list.length, 'format'))),
-              h(
-                'table',
-                h(
-                  'tbody',
-                  list.map(f =>
-                    h(
-                      'tr',
-                      h('th', { scope: 'row' }, h('div', h('span.bul', f.ext.toUpperCase()), h('span', f.name))),
-                      h('td.ext', f.exts.map(e => '.' + e).join(' ')),
-                      h('td.yn', f.opens && f.saves ? 'Opens and saves' : f.opens ? 'Opens' : 'Saves'),
-                      h('td', lab('Good for:'), f.good),
-                      h('td', f.watch && [lab('Watch for:'), f.watch]),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          )
-        : h('p', `No format matches “${$('find').value}”. Try an extension such as docx, or a program such as Excel.`),
-    );
+  swap($('trip-to'), tripChoices(all, to));
+  swap($('trip-plan'), tripParts(trip));
+  $('trip-go').textContent = `Choose ${aFile(from)} file`;
+  $('trip-turn').disabled = !(Object.hasOwn(FORMATS, to) && FORMATS[to].opens && goesTo(to).includes(from));
+  const track = $('track');
+  track.style.setProperty('--a', `var(--${FORMATS[from].line})`);
+  track.style.setProperty('--b', `var(--${TARGETS[to].line})`);
+  if (ride && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    track.querySelector('.tram').animate([{ left: '0%' }, { left: '100%' }], { duration: 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
+}
+/** A trip that the person chose: it also goes into the address, so that it can be shared and bookmarked. */
+function chooseTrip(next, { scroll = false } = {}) {
+  trip.mine = true;
+  showTrip(next);
+  try {
+    history.replaceState(history.state, '', tripLink(trip.from, trip.to));
+  } catch {
+    /* some viewers do not allow it */
+  }
+  if (scroll) $('trip').scrollIntoView({ block: 'start' });
+}
+/** Converts new files as planned, when they are of the planned kind. */
+function followTrip(fresh) {
+  const files = (fresh || []).filter(f => f.state === 'ready');
+  if (!trip.mine || !files.length || !files.every(f => f.src.fmt === trip.from && targetsFor(f.src).all.includes(trip.to))) return;
+  if (files.length === 1 && app.sel !== files[0].id) return;
+  choose(trip.to);
+}
+/** Opens files that the person picked, dropped or pasted, and follows the plan. */
+const openAndFollow = async list => followTrip(await addFiles(list));
+/** While a stop of the map is pointed at, only the formats it can become stay bright. */
+function trace(stop) {
+  const id = stop?.dataset.format;
+  const on =
+    id && new Set([id, ...(FORMATS[id].opens ? goesTo(id) : Object.keys(FORMATS).filter(x => FORMATS[x].opens && goesTo(x).includes(id)))]);
+  $('map').classList.toggle('tracing', !!id);
+  for (const s of $('map').querySelectorAll('.stop')) s.classList.toggle('on', !!on && on.has(s.dataset.format));
+}
+/** Fills in the map, the planner, the advice, the format list, the samples and the credits. */
+function buildGuide() {
+  // the build has written the guide into the page already; drawing it again would only cost time
+  const map = $('map');
+  map.onclick = e => {
+    const stop = e.target.closest('.stop');
+    if (stop) aboutFormat(stop.dataset.format);
   };
-  table();
-  $('find').addEventListener('input', table);
+  map.onpointerover = e => e.pointerType !== 'touch' && trace(e.target.closest('.stop'));
+  map.onpointerleave = () => trace(null);
+  map.addEventListener('focusin', e => e.target.matches(':focus-visible') && trace(e.target.closest('.stop')));
+  map.addEventListener('focusout', () => trace(null));
+  const planned = tripOf(location.hash);
+  trip.mine = !!planned;
+  if (planned) showTrip(planned, { ride: false });
+  $('trip-from').onchange = e => chooseTrip({ from: e.target.value, to: trip.to });
+  $('trip-to').onchange = e => chooseTrip({ from: trip.from, to: e.target.value });
+  $('trip-turn').onclick = () => chooseTrip({ from: trip.to, to: trip.from });
+  $('trip-go').onclick = () => {
+    trip.mine = true;
+    pickFiles(FORMATS[trip.from].exts.map(e => '.' + e).join(','));
+  };
+  addEventListener('hashchange', () => {
+    const next = tripOf(location.hash);
+    if (next) chooseTrip(next, { scroll: true });
+  });
+  document.addEventListener('click', e => {
+    // the same link twice changes no address, so it would do nothing the second time
+    const link = e.target.closest?.('a[href^="#"]');
+    const next = link && link.getAttribute('href') === location.hash && tripOf(location.hash);
+    if (next) chooseTrip(next, { scroll: true });
+  });
+  if (planned) requestAnimationFrame(() => $('trip').scrollIntoView({ block: 'start', behavior: 'instant' }));
+  // on a phone the long list starts folded
+  if (innerWidth < 680) for (const group of $('table').children) group.open = false;
+  $('find').addEventListener('input', () => swap($('table'), tableParts($('find').value, innerWidth >= 680)));
   $('samples').append(
     ...SAMPLES.map(([label, id, make]) =>
       h(
@@ -2331,9 +2294,6 @@ function buildGuide() {
       ),
     ),
   );
-  $('credits')
-    .querySelector('ul')
-    .append(...CREDITS.map(([name, use, licence, url]) => h('li', h('a', { href: url }, name), `, ${use}. ${licence}.`)));
   $('show-licences').onclick = async () => {
     const p = $('licences');
     p.hidden = false;
@@ -2347,8 +2307,7 @@ function buildGuide() {
 function aboutFormat(id) {
   const f = FORMATS[id];
   const d = $('about');
-  const fake = { kind: kindOf(id), fmt: id, info: { tables: 1 } };
-  const goes = f.opens ? targetsFor(fake).all : [];
+  const goes = f.opens ? goesTo(id) : [];
   swap(
     d,
     h('div.top', { 'data-line': f.line }, h('span.bul', f.ext.toUpperCase()), h('h2', { id: 'about-title' }, f.name)),
@@ -2375,7 +2334,7 @@ function aboutFormat(id) {
         h('p', { style: 'font-weight:700;margin-bottom:8px' }, 'It can become'),
         h(
           'div.goes',
-          goes.map(t => badge(t)),
+          goes.map(t => h('a', { href: tripLink(id, t), onclick: () => d.close(), title: `${f.name} to ${TARGETS[t].name}` }, badge(t))),
         ),
       ),
     h(
@@ -2390,34 +2349,13 @@ function aboutFormat(id) {
               pickFiles(f.exts.map(e => '.' + e).join(','));
             },
           },
-          `Choose ${/^([AEIO]|S[QRV]|X)/.test(f.name) ? 'an' : 'a'} ${f.name} file`,
+          `Choose ${aFile(id)} file`,
         ),
       h('button.alt', { type: 'button', onclick: () => d.close() }, 'Close'),
     ),
   );
   d.showModal();
 }
-
-/** The libraries and typefaces inside the page. */
-const CREDITS = [
-  ['PDF.js', 'reads and draws PDFs', 'Apache 2.0', 'https://github.com/mozilla/pdf.js'],
-  ['SheetJS', 'reads Excel, Numbers and dBase files', 'Apache 2.0', 'https://sheetjs.com'],
-  ['Tesseract', 'reads text in scans', 'Apache 2.0', 'https://github.com/tesseract-ocr/tesseract'],
-  ['SQLite and sql.js', 'databases', 'Public domain and MIT', 'https://github.com/sql-js/sql.js'],
-  ['hyparquet', 'Parquet files', 'MIT', 'https://github.com/hyparam/hyparquet'],
-  ['libheif', 'iPhone photos', 'LGPL 3.0, used unchanged', 'https://github.com/strukturag/libheif'],
-  ['UTIF2', 'TIFF pictures', 'MIT', 'https://github.com/photopea/UTIF.js'],
-  ['marked', 'Markdown', 'MIT', 'https://github.com/markedjs/marked'],
-  ['Mermaid', 'diagrams', 'MIT', 'https://github.com/mermaid-js/mermaid'],
-  ['highlight.js', 'colours for code', 'BSD 3-clause', 'https://highlightjs.org'],
-  ['gemoji', 'emoji names', 'MIT', 'https://github.com/wooorm/gemoji'],
-  ['Temml', 'formulas', 'MIT', 'https://temml.org'],
-  ['js-yaml', 'YAML', 'MIT', 'https://github.com/nodeca/js-yaml'],
-  ['smol-toml', 'TOML', 'BSD 3-clause', 'https://github.com/squirrelchat/smol-toml'],
-  ['fflate', 'ZIP archives', 'MIT', 'https://github.com/101arrowz/fflate'],
-  ['Figtree and Source Sans, Serif and Code', 'typefaces', 'SIL Open Font Licence', 'https://openfontlicense.org'],
-  ['DejaVu Sans', 'symbols in PDFs', 'Bitstream Vera licence', 'https://dejavu-fonts.github.io'],
-];
 
 /* ---------- samples, made by the converter itself ---------- */
 
@@ -2526,10 +2464,52 @@ const SAMPLES = [
   ],
 ];
 
+/* ---------- only on a web server ---------- */
+
+/** Keeps the page on the device, and offers to fetch the engines that were not needed yet. */
+function startSite() {
+  if (!PARTS || !isSecureContext || !('serviceWorker' in navigator)) return;
+  const register = () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('The page cannot be kept for offline use.', e));
+  if (document.readyState === 'complete') register();
+  else addEventListener('load', register, { once: true });
+  const button = $('keep');
+  const all = Object.values(PARTS).map(([address]) => new URL(address, document.baseURI).href);
+  const done = () => {
+    button.textContent = 'Everything is on this device';
+    button.disabled = true;
+  };
+  button.hidden = false;
+  $('questions').addEventListener(
+    'toggle',
+    async () => {
+      const store = await caches.open('interchange-parts').catch(() => null);
+      const have = new Set((await store?.keys())?.map(r => r.url));
+      if (all.every(url => have.has(url))) done();
+    },
+    { capture: true },
+  );
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const store = await caches.open('interchange-parts');
+      let n = 0;
+      for (const url of all) {
+        button.textContent = `Keeping part ${++n} of ${all.length}`;
+        if (!(await store.match(url))) await store.add(url);
+      }
+      done();
+      say('Everything is on this device now. The converter works without the internet.');
+    } catch {
+      button.disabled = false;
+      button.textContent = 'That did not work. Try again';
+    }
+  };
+}
+
 /* ---------- starting up ---------- */
 
 /** Phones and tablets grey out the types they do not know, so there any file can be chosen. */
-const pickFiles = (accept, { folder = false, then = addFiles } = {}) => {
+const pickFiles = (accept, { folder = false, then = openAndFollow } = {}) => {
   const p = $('picker');
   p.webkitdirectory = folder;
   p.onchange = () => then(p.files);
@@ -2557,7 +2537,7 @@ const typedFile = (text, html) => {
   buildGuide();
   drawMap();
   $('choose').onclick = $('add').onclick = () => pickFiles();
-  $('picker').onchange = e => addFiles(e.target.files);
+  $('picker').onchange = e => openAndFollow(e.target.files);
   $('clear').onclick = startOver;
   $('settings').onsubmit = e => e.preventDefault();
   $('home').onclick = e => {
@@ -2638,7 +2618,7 @@ const typedFile = (text, html) => {
     e.preventDefault();
     deep = 0;
     over(false);
-    addFiles(await dropped(e.dataTransfer));
+    openAndFollow(await dropped(e.dataTransfer));
   });
   for (const d of document.querySelectorAll('dialog'))
     d.addEventListener('click', e => {
@@ -2674,5 +2654,6 @@ const typedFile = (text, html) => {
     restoreState({ ...state, files: state.files.map(f => ({ ...f, bytes: b64ToBytes(f.bytes), beside: f.beside.map(bytes) })) });
   });
   if (globalThis.allowedSites?.length) finishWebLoad();
+  startSite();
   document.documentElement.dataset.ready = 'yes';
 }

@@ -1,7 +1,12 @@
 {
   "name": "interchange",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A file converter in one HTML page. It opens 45 formats, saves 32, and uploads nothing.",
+  "license": "MIT",
+  "author": "Vinayak Patel",
+  "contributors": [
+    "Claude (AI by Anthropic)"
+  ],
   "private": true,
   "type": "module",
   "engines": {
@@ -9,12 +14,17 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "site": "node scripts/build.mjs && node scripts/site.mjs",
     "docs": "node scripts/docs.mjs",
     "format": "eslint --fix . && prettier --write .",
     "lint": "eslint . && prettier --check . && markdownlint-cli2",
     "check": "npm run lint && node scripts/build.mjs --check && node scripts/docs.mjs --check",
+    "pretest": "node scripts/site.mjs",
     "test": "node --test --test-reporter=spec \"test/*.test.mjs\"",
-    "test:quick": "node --test --test-reporter=spec test/read.test.mjs test/fixes.test.mjs test/markdown.test.mjs test/interface.test.mjs",
+    "test:unit": "node --test --test-reporter=spec test/unit.test.mjs",
+    "test:attack": "node --test --test-reporter=spec test/adversarial.test.mjs",
+    "test:site": "node scripts/build.mjs && node scripts/site.mjs && node --test --test-reporter=spec test/site.test.mjs",
+    "test:quick": "node --test --test-reporter=spec test/unit.test.mjs test/read.test.mjs test/fixes.test.mjs test/markdown.test.mjs test/interface.test.mjs",
     "test:write": "node --test --test-reporter=spec test/write.test.mjs",
     "test:snapshots": "node test/read.test.mjs --update"
   },

@@ -85,6 +85,7 @@ function cssLookup(doc) {
     if (node.media && (/print/.test(node.media) || !matchMedia(node.media).matches)) continue;
     let rules;
     try {
+      if (deepest(node.textContent) > 30) continue; // thousands of blocks inside each other crash the browser
       const s = new CSSStyleSheet();
       s.replaceSync(node.textContent.replace(/@import[^;]+;/g, ''));
       rules = s.cssRules;
@@ -130,7 +131,7 @@ class HtmlReader {
     this.doc = doc;
     this.env = env;
     this.css = cssLookup(doc);
-    this.notes = {};
+    this.notes = Object.create(null);
     this.remote = 0;
   }
 
@@ -744,7 +745,7 @@ class HtmlReader {
     }
     const alt = (n.getAttribute('alt') || n.getAttribute('title') || '').trim();
     const src = (n.getAttribute('src') || n.getAttribute('data-src') || attr(n, 'href') || '').trim();
-    if (!src) return null;
+    if (!src || /^[\s\0-\x1f]*(javascript|vbscript):/i.test(src)) return null;
     if (w && h && w <= 2 && h <= 2) return null;
     const img = { t: 'img', alt };
     if (w) img.w = w;
@@ -763,13 +764,14 @@ class HtmlReader {
       if (got) {
         img.bytes = got;
         img.mime = sniffImage(got);
+        img.name = fileName(decodeUri(src.split(/[?#]/)[0]).replace(/\\/g, '/'));
       } else {
         img.url = this.url(src);
         this.remote++;
       }
     }
     if (img.bytes) fitImage(img);
-    return img.bytes && !img.mime ? null : img;
+    return img.bytes && !img.mime && !img.name ? null : img;
   }
 }
 /** Fills in the display size of a picture (CSS pixels) from whatever is known. */
@@ -794,7 +796,7 @@ function fitImage(img) {
  * names, when they came along with it.
  */
 function docFromHtml(html, env = {}) {
-  const d = typeof html === 'string' ? new DOMParser().parseFromString(html, 'text/html') : html;
+  const d = typeof html === 'string' ? parseMarkup(html, 'text/html') : html;
   for (const link of env.resolve ? d.querySelectorAll('link[rel~=stylesheet i][href]:not([rel~=alternate i])') : []) {
     const css = env.resolve(link.getAttribute('href'));
     if (!css) continue;

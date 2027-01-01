@@ -1,6 +1,6 @@
 @font-face {
   font-family: Figtree;
-  src: url(data:font/woff2;base64,FIGTREE_WOFF2) format('woff2');
+  src: url(FIGTREE_WOFF2) format('woff2');
   font-weight: 300 900;
   font-display: block;
 }
@@ -372,6 +372,10 @@ textarea {
   margin-top: 8px;
   gap: 8px;
 }
+#samples {
+  min-height: 96px; /* two rows, so that nothing moves when they appear */
+  align-content: start;
+}
 .samples {
   padding-top: 8px;
   max-width: 380px;
@@ -447,6 +451,12 @@ textarea {
 }
 .stop:hover::before {
   border-color: var(--c);
+}
+.stop {
+  transition: opacity 0.15s;
+}
+.tracing .stop:not(.on) {
+  opacity: 0.28;
 }
 .key {
   margin-top: 22px;
@@ -1202,10 +1212,14 @@ input[type='checkbox']:checked::before {
   padding-block: 14px;
   border-top: 2px solid #ffffff59;
 }
-#goals b {
+#goals a {
   font-size: 19px;
   font-weight: 700;
   line-height: 1.25;
+  text-decoration-thickness: 1px;
+}
+#goals a:hover {
+  text-decoration-thickness: 3px;
 }
 #goals span:last-child {
   grid-column: 1/3;
@@ -1329,6 +1343,9 @@ footer .wrap {
 footer details {
   margin-top: 8px;
 }
+footer details p {
+  max-width: 70ch;
+}
 footer summary {
   min-height: 44px;
   display: flex;
@@ -1364,6 +1381,166 @@ footer pre {
     Consolas,
     monospace;
   white-space: pre-wrap;
+}
+
+.asked {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: 0 56px;
+  align-items: start;
+  margin-top: 20px;
+}
+.asked details {
+  border-top: 2px solid var(--ink);
+  padding-bottom: 6px;
+}
+.asked summary {
+  padding: 14px 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.asked p {
+  max-width: 62ch;
+  padding-bottom: 14px;
+}
+
+/* ---------- the trip planner ---------- */
+#trip h2 + p {
+  margin-top: 8px;
+}
+.ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px clamp(12px, 3vw, 40px);
+  margin-top: 26px;
+}
+.ends label {
+  font-weight: 700;
+}
+.ends select {
+  display: block;
+  margin-top: 6px;
+  min-height: 60px;
+  padding: 8px 46px 8px 14px;
+  appearance: none;
+  background: var(--ground)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpath d='M2 2l8 8 8-8' fill='none' stroke='%23808080' stroke-width='3.4'/%3E%3C/svg%3E")
+    right 14px center / 20px no-repeat;
+  text-overflow: ellipsis;
+  font-size: clamp(18px, 2.4vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+.ends button {
+  display: grid;
+  place-content: center;
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: none;
+}
+.ends button:hover:enabled {
+  background: var(--ink);
+  color: var(--ground);
+}
+.track {
+  display: flex;
+  align-items: center;
+  margin-block: 34px 30px;
+}
+.track .st {
+  margin: 0 -4px;
+  z-index: 1;
+}
+.rail {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: linear-gradient(90deg, var(--a, var(--doc)) 50%, var(--b, var(--doc)) 50%);
+  margin-inline: 0;
+}
+.tram {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(-50%, -50%) translateX(-42px);
+  overflow: visible;
+}
+.tram .train {
+  fill: var(--train);
+}
+.tram .pane {
+  fill: var(--ground);
+}
+#trip-plan h3 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px 48px;
+  margin-top: 14px;
+}
+.sides h4 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.sides li {
+  position: relative;
+  padding-left: 22px;
+}
+.sides li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 11px;
+  height: 11px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+}
+.sides div + div li::before {
+  border-radius: 0;
+  height: 0;
+  top: 0.68em;
+  border-width: 2px;
+}
+.tip {
+  margin-top: 14px;
+  max-width: 62ch;
+  color: var(--soft);
+}
+#trip-plan + .row {
+  margin-top: 22px;
+}
+.often {
+  margin-top: 34px;
+  font-size: 16px;
+  font-weight: 700;
+}
+#popular {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 2px;
+}
+#popular a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+}
+#popular a:hover {
+  text-decoration-thickness: 3px;
 }
 
 /* ---------- drop target and dialogs ---------- */
@@ -1421,6 +1598,16 @@ dialog > * + * {
   flex-wrap: wrap;
   gap: 6px;
 }
+#about .goes a {
+  display: grid;
+  place-content: center;
+  min-height: 32px;
+  text-decoration: none;
+}
+#about .goes a:hover .bul {
+  background: var(--ink);
+  color: var(--ground);
+}
 
 @media (max-width: 1099px) {
   #start .wrap {
@@ -1466,8 +1653,24 @@ dialog > * + * {
   }
 }
 @media (max-width: 679px) {
-  .sign nav a:not(:first-child) {
-    display: none;
+  .sign nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0 14px;
+    font-size: 15px;
+  }
+  .ends {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ends button {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    width: 52px;
+    height: 52px;
+    margin-top: 28px;
+  }
+  .ends svg {
+    transform: rotate(90deg);
   }
   .brand {
     font-size: 21px;

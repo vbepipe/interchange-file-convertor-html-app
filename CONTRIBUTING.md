@@ -34,6 +34,7 @@ Open an issue with the form “An idea”, and describe the task behind it. For 
 What is looked at in a review:
 
 - Does it work from disk, without a network, and in all three browsers?
+- Does a hostile file do no harm? Everything that reads files belongs into `test/adversarial.test.mjs` too.
 - Does nothing get lost without a word? New losses belong into `guidance`.
 - Are changed snapshots better or equal, line by line?
 - Can somebody who did not write it understand it?
@@ -44,4 +45,4 @@ Everything in `test/fixtures` is invented and may be published. Please keep it s
 
 ## Licence of contributions
 
-This project has no licence yet, which leaves open what others may do with your contribution. Please agree on this with the owner before you put much work into a change.
+The project is under the [MIT licence](LICENSE), and so is everything that is contributed to it. By opening a pull request you say that the change is yours to give, or comes from a source whose licence allows it. If you worked with an AI, please say so, and check its work as you would check your own.

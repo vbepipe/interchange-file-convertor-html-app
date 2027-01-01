@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-version="1.1.0">
+<html lang="en" data-version="1.2.0" data-edition="file">
 <head>
 <meta charset="utf-8">
 <script>
@@ -18,16 +18,16 @@ if (!window.claude) {
     // no storage in this window
   }
   window.allowedSites = sites.filter(site => /^https:\/\/[a-z\d.-]+(:\d+)?$/i.test(site)).slice(0, 100);
-  const connect = window.allowedSites.length ? `; connect-src ${window.allowedSites.join(' ')}` : '';
-  policy.content =
-    "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'none'; base-uri 'none'" + connect;
+  const connect = `; connect-src ${[...[], ...window.allowedSites].join(' ') || "'none'"}`;
+  policy.content = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; form-action 'none'; base-uri 'none'" + connect;
   document.head.append(policy);
 }
 </script>
 <title>Interchange file converter</title>
-<meta name="claude:search" content="A file converter that runs inside the page and uploads nothing. Drop in a PDF, Word, Excel, Markdown, HTML, CSV, JSON, picture or scanned file, pick a format, check the preview and download the result, one file or many at once. It is drawn like a transit map, with one coloured line for each family of formats, and gives advice on every format. Also known as a document converter, PDF to Word, PDF to Markdown, image to text or OCR tool.">
+<meta name="claude:search" content="A file converter that runs inside the page and uploads nothing. Drop in a PDF, Word, Excel, Markdown, HTML, CSV, JSON, picture or scanned file, pick a format, check the preview and download the result, one file or many at once. It is drawn like a transit map, with one coloured line for each family of formats, and a trip planner shows what every conversion keeps. Also known as a document converter, PDF to Word, PDF to Markdown, image to text or OCR tool.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Convert between PDF, Word, Excel, Markdown, HTML, CSV, JSON, pictures and more. Files are read inside the page and never uploaded.">
+<meta name="author" content="Vinayak Patel and Claude (AI by Anthropic)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6'/%3E%3Cpath d='M0 10h9l14 12h9' stroke='%23ffb400' stroke-width='5' fill='none'/%3E%3Cpath d='M0 22h9l14-12h9' stroke='%234d8dff' stroke-width='5' fill='none'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fff' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
 @font-face {
@@ -404,6 +404,10 @@ textarea {
   margin-top: 8px;
   gap: 8px;
 }
+#samples {
+  min-height: 96px; /* two rows, so that nothing moves when they appear */
+  align-content: start;
+}
 .samples {
   padding-top: 8px;
   max-width: 380px;
@@ -479,6 +483,12 @@ textarea {
 }
 .stop:hover::before {
   border-color: var(--c);
+}
+.stop {
+  transition: opacity 0.15s;
+}
+.tracing .stop:not(.on) {
+  opacity: 0.28;
 }
 .key {
   margin-top: 22px;
@@ -1234,10 +1244,14 @@ input[type='checkbox']:checked::before {
   padding-block: 14px;
   border-top: 2px solid #ffffff59;
 }
-#goals b {
+#goals a {
   font-size: 19px;
   font-weight: 700;
   line-height: 1.25;
+  text-decoration-thickness: 1px;
+}
+#goals a:hover {
+  text-decoration-thickness: 3px;
 }
 #goals span:last-child {
   grid-column: 1/3;
@@ -1361,6 +1375,9 @@ footer .wrap {
 footer details {
   margin-top: 8px;
 }
+footer details p {
+  max-width: 70ch;
+}
 footer summary {
   min-height: 44px;
   display: flex;
@@ -1396,6 +1413,166 @@ footer pre {
     Consolas,
     monospace;
   white-space: pre-wrap;
+}
+
+.asked {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+  gap: 0 56px;
+  align-items: start;
+  margin-top: 20px;
+}
+.asked details {
+  border-top: 2px solid var(--ink);
+  padding-bottom: 6px;
+}
+.asked summary {
+  padding: 14px 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.asked p {
+  max-width: 62ch;
+  padding-bottom: 14px;
+}
+
+/* ---------- the trip planner ---------- */
+#trip h2 + p {
+  margin-top: 8px;
+}
+.ends {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px clamp(12px, 3vw, 40px);
+  margin-top: 26px;
+}
+.ends label {
+  font-weight: 700;
+}
+.ends select {
+  display: block;
+  margin-top: 6px;
+  min-height: 60px;
+  padding: 8px 46px 8px 14px;
+  appearance: none;
+  background: var(--ground)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpath d='M2 2l8 8 8-8' fill='none' stroke='%23808080' stroke-width='3.4'/%3E%3C/svg%3E")
+    right 14px center / 20px no-repeat;
+  text-overflow: ellipsis;
+  font-size: clamp(18px, 2.4vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+.ends button {
+  display: grid;
+  place-content: center;
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: none;
+}
+.ends button:hover:enabled {
+  background: var(--ink);
+  color: var(--ground);
+}
+.track {
+  display: flex;
+  align-items: center;
+  margin-block: 34px 30px;
+}
+.track .st {
+  margin: 0 -4px;
+  z-index: 1;
+}
+.rail {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: linear-gradient(90deg, var(--a, var(--doc)) 50%, var(--b, var(--doc)) 50%);
+  margin-inline: 0;
+}
+.tram {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(-50%, -50%) translateX(-42px);
+  overflow: visible;
+}
+.tram .train {
+  fill: var(--train);
+}
+.tram .pane {
+  fill: var(--ground);
+}
+#trip-plan h3 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px 48px;
+  margin-top: 14px;
+}
+.sides h4 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.sides li {
+  position: relative;
+  padding-left: 22px;
+}
+.sides li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 11px;
+  height: 11px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+}
+.sides div + div li::before {
+  border-radius: 0;
+  height: 0;
+  top: 0.68em;
+  border-width: 2px;
+}
+.tip {
+  margin-top: 14px;
+  max-width: 62ch;
+  color: var(--soft);
+}
+#trip-plan + .row {
+  margin-top: 22px;
+}
+.often {
+  margin-top: 34px;
+  font-size: 16px;
+  font-weight: 700;
+}
+#popular {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 2px;
+}
+#popular a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+}
+#popular a:hover {
+  text-decoration-thickness: 3px;
 }
 
 /* ---------- drop target and dialogs ---------- */
@@ -1453,6 +1630,16 @@ dialog > * + * {
   flex-wrap: wrap;
   gap: 6px;
 }
+#about .goes a {
+  display: grid;
+  place-content: center;
+  min-height: 32px;
+  text-decoration: none;
+}
+#about .goes a:hover .bul {
+  background: var(--ink);
+  color: var(--ground);
+}
 
 @media (max-width: 1099px) {
   #start .wrap {
@@ -1498,8 +1685,24 @@ dialog > * + * {
   }
 }
 @media (max-width: 679px) {
-  .sign nav a:not(:first-child) {
-    display: none;
+  .sign nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0 14px;
+    font-size: 15px;
+  }
+  .ends {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ends button {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    width: 52px;
+    height: 52px;
+    margin-top: 28px;
+  }
+  .ends svg {
+    transform: rotate(90deg);
   }
   .brand {
     font-size: 21px;
@@ -1649,9 +1852,10 @@ dialog > * + * {
       Interchange
     </a>
     <nav aria-label="Page">
+      <a href="#trip">Plan</a>
       <a href="#choosing">Which format?</a>
       <a href="#formats">All formats</a>
-      <a href="#limits">Limits</a>
+      <a href="#questions">Questions</a>
     </nav>
   </div>
 </header>
@@ -1663,8 +1867,8 @@ dialog > * + * {
     <div class="wrap">
       <div class="intro">
         <h1 id="start-title">Convert files, upload nothing</h1>
-        <p class="lead">Choose a file, pick a format, check the preview and download it. The work happens inside this page, so your files stay on your device.</p>
-        <p class="note err" id="old" hidden>This page cannot start in this browser. Open it in a current version of Chrome, Edge, Firefox or Safari.</p>
+        <p class="lead">A free file converter for PDF, Word, Excel, Markdown, HTML, CSV, JSON, pictures and more. The work happens inside this page, so your files stay on your device.</p>
+        <p class="note err" id="old" hidden>The converter did not start. Reload the page. If that does not help, open it in a current version of Chrome, Edge, Firefox or Safari.</p>
         <noscript><p class="note err">This page needs JavaScript, which is turned off here. Open it in a browser such as Chrome, Edge, Firefox or Safari.</p></noscript>
         <p class="row"><button class="go" id="choose" type="button">Choose files</button><button class="alt" id="paste" type="button">Paste text</button></p>
         <p class="note" id="news" hidden></p>
@@ -1672,7 +1876,7 @@ dialog > * + * {
         <div class="samples"><p>Nothing to hand? Open a sample:</p><p class="row" id="samples"></p></div>
       </div>
       <div class="plan">
-        <div class="map" id="map"></div>
+        <div class="map" id="map"><div data-line="doc"><h2>Documents</h2><ul><li><button class="stop" type="button" data-format="pdf">PDF</button></li><li><button class="stop" type="button" data-format="docx">Word</button></li><li><button class="stop tick" type="button" data-format="doc">Word .doc</button></li><li><button class="stop" type="button" data-format="odt">ODT</button></li><li><button class="stop" type="button" data-format="rtf">Rich Text</button></li><li><button class="stop" type="button" data-format="epub">EPUB</button></li><li><button class="stop" type="button" data-format="pptx">PowerPoint</button></li><li><button class="stop tick" type="button" data-format="ppt">PPT slides</button></li><li><button class="stop tick" type="button" data-format="odp">ODP slides</button></li><li><button class="stop tick" type="button" data-format="eml">Email</button></li><li><button class="stop tick" type="button" data-format="msg">Outlook</button></li></ul></div><div data-line="text"><h2>Text</h2><ul><li><button class="stop" type="button" data-format="md">Markdown</button></li><li><button class="stop" type="button" data-format="html">Web page</button></li><li><button class="stop" type="button" data-format="txt">Plain text</button></li><li><button class="stop square" type="button" data-format="tex">LaTeX</button></li><li><button class="stop tick" type="button" data-format="mht">Saved page</button></li><li><button class="stop tick" type="button" data-format="ipynb">Notebook</button></li><li><button class="stop" type="button" data-format="srt">SRT</button></li><li><button class="stop" type="button" data-format="vtt">WebVTT</button></li></ul></div><div data-line="table"><h2>Tables</h2><ul><li><button class="stop" type="button" data-format="xlsx">Excel</button></li><li><button class="stop" type="button" data-format="xls">Excel .xls</button></li><li><button class="stop tick" type="button" data-format="xlsb">Excel .xlsb</button></li><li><button class="stop" type="button" data-format="ods">ODS</button></li><li><button class="stop tick" type="button" data-format="numbers">Numbers</button></li><li><button class="stop" type="button" data-format="csv">CSV</button></li><li><button class="stop" type="button" data-format="tsv">TSV</button></li><li><button class="stop" type="button" data-format="sqlite">SQLite</button></li><li><button class="stop" type="button" data-format="parquet">Parquet</button></li><li><button class="stop tick" type="button" data-format="dbf">dBase</button></li></ul></div><div data-line="data"><h2>Data</h2><ul><li><button class="stop" type="button" data-format="json">JSON</button></li><li><button class="stop" type="button" data-format="jsonl">JSON Lines</button></li><li><button class="stop" type="button" data-format="yaml">YAML</button></li><li><button class="stop" type="button" data-format="xml">XML</button></li><li><button class="stop" type="button" data-format="toml">TOML</button></li><li><button class="stop square" type="button" data-format="sql">SQL</button></li><li><button class="stop" type="button" data-format="vcf">Contacts</button></li><li><button class="stop tick" type="button" data-format="ics">Calendar</button></li></ul></div><div data-line="image"><h2>Pictures</h2><ul><li><button class="stop" type="button" data-format="jpg">JPG</button></li><li><button class="stop" type="button" data-format="png">PNG</button></li><li><button class="stop" type="button" data-format="webp">WebP</button></li><li><button class="stop tick" type="button" data-format="heic">HEIC</button></li><li><button class="stop tick" type="button" data-format="avif">AVIF</button></li><li><button class="stop tick" type="button" data-format="gif">GIF</button></li><li><button class="stop tick" type="button" data-format="svg">SVG</button></li><li><button class="stop" type="button" data-format="tiff">TIFF</button></li><li><button class="stop" type="button" data-format="bmp">BMP</button></li><li><button class="stop" type="button" data-format="ico">Icon</button></li></ul></div></div>
         <p class="soft key">Round stops can be opened and saved. Ticks can only be opened, and square stops only saved. Select a stop for advice on that format.</p>
       </div>
     </div>
@@ -1707,10 +1911,27 @@ dialog > * + * {
     <div id="bar" hidden></div>
   </section>
 
+  <section class="band" id="trip" aria-labelledby="trip-title">
+    <div class="wrap">
+      <h2 id="trip-title">Plan a conversion</h2>
+      <p class="soft">See what is kept and what is not before you start.</p>
+      <div class="ends">
+        <label for="trip-from">From <select id="trip-from" autocomplete="off"><optgroup label="Documents"><option value="pdf" selected>PDF</option><option value="docx">Word</option><option value="doc">Word 97–2003</option><option value="odt">OpenDocument</option><option value="rtf">Rich Text</option><option value="epub">EPUB</option><option value="pptx">PowerPoint</option><option value="ppt">PowerPoint 97–2003</option><option value="odp">OpenDocument slides</option><option value="eml">Email</option><option value="msg">Outlook email</option></optgroup><optgroup label="Text"><option value="md">Markdown</option><option value="html">Web page</option><option value="txt">Plain text</option><option value="mht">Saved web page</option><option value="ipynb">Jupyter notebook</option><option value="srt">SRT subtitles</option><option value="vtt">WebVTT subtitles</option></optgroup><optgroup label="Tables"><option value="xlsx">Excel</option><option value="xls">Excel 97–2003</option><option value="xlsb">Excel binary</option><option value="ods">OpenDocument sheet</option><option value="numbers">Apple Numbers</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="sqlite">SQLite</option><option value="parquet">Parquet</option><option value="dbf">dBase</option></optgroup><optgroup label="Data"><option value="json">JSON</option><option value="jsonl">JSON Lines</option><option value="yaml">YAML</option><option value="xml">XML</option><option value="toml">TOML</option><option value="vcf">Contacts</option><option value="ics">Calendar</option></optgroup><optgroup label="Pictures"><option value="jpg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="heic">HEIC</option><option value="avif">AVIF</option><option value="gif">GIF</option><option value="svg">SVG</option><option value="tiff">TIFF</option><option value="bmp">BMP</option><option value="ico">Icon</option></optgroup></select></label>
+        <button id="trip-turn" type="button" aria-label="Swap the two formats" title="Swap the two formats"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+        <label for="trip-to">To <select id="trip-to" autocomplete="off"><optgroup label="Documents"><option value="docx" selected>Word</option><option value="epub">EPUB</option><option value="pptx">PowerPoint</option><option value="odt">OpenDocument</option><option value="rtf">Rich Text</option></optgroup><optgroup label="Text"><option value="md">Markdown</option><option value="txt">Plain text</option><option value="html">Web page</option><option value="tex">LaTeX</option></optgroup><optgroup label="Tables"><option value="xlsx">Excel</option><option value="csv">CSV</option><option value="ods">OpenDocument sheet</option></optgroup><optgroup label="Data"><option value="json">JSON</option><option value="xml">XML</option><option value="yaml">YAML</option></optgroup><optgroup label="Pictures"><option value="jpg">JPG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="tiff">TIFF</option></optgroup></select></label>
+      </div>
+      <div class="track" id="track" aria-hidden="true"><i class="st"></i><span class="rail"><svg class="tram" viewBox="-20 -11 40 22" width="58" height="32"><path class="train" d="M-19-10h26q13 0 13 13v3q0 4-4 4h-35q-3 0-3-3v-14q0-3 3-3z"/><path class="pane" d="M-17-6v6h7v-6zM-7-6v6h7v-6zM3-6v6h11q-2-6-8-6z"/></svg></span><i class="st"></i></div>
+      <div id="trip-plan" aria-live="polite"><h3>PDF to Word</h3><div class="sides"><div><h4>Kept</h4><ul><li>Headings</li><li>Bold and italic text</li><li>Lists</li><li>Tables</li><li>Links</li><li>Pictures</li></ul></div><div><h4>Not kept</h4><ul><li>Exact page layout</li><li>Fonts</li></ul></div></div><p class="tip">Rebuilt as text that flows and can be edited, not a copy of each page.</p></div>
+      <p class="row"><button class="go" id="trip-go" type="button">Choose a PDF file</button></p>
+      <h3 class="often">Often needed</h3>
+      <ul id="popular"><li><a href="#pdf-to-docx">PDF to Word</a></li><li><a href="#pdf-to-md">PDF to Markdown</a></li><li><a href="#md-to-pdf">Markdown to PDF</a></li><li><a href="#md-to-docx">Markdown to Word</a></li><li><a href="#docx-to-pdf">Word to PDF</a></li><li><a href="#docx-to-md">Word to Markdown</a></li><li><a href="#html-to-md">Web page to Markdown</a></li><li><a href="#pdf-to-xlsx">PDF to Excel</a></li><li><a href="#xlsx-to-csv">Excel to CSV</a></li><li><a href="#csv-to-json">CSV to JSON</a></li><li><a href="#json-to-xlsx">JSON to Excel</a></li><li><a href="#heic-to-jpg">HEIC to JPG</a></li></ul>
+    </div>
+  </section>
+
   <section class="band blue" id="choosing" aria-labelledby="choosing-title">
     <div class="wrap">
       <h2 id="choosing-title">Which format should you choose?</h2>
-      <ul id="goals"></ul>
+      <ul id="goals"><li><a href="#pdf-to-docx">Change the text of a PDF</a><span class="bul">Word</span><span>Text, lists and tables come back as normal, editable content.</span></li><li><a href="#pdf-to-md">Give a document to an AI tool</a><span class="bul">Markdown</span><span>Small and clean, and it keeps headings, links and tables.</span></li><li><a href="#docx-to-pdf">Send something that looks the same for everyone</a><span class="bul">PDF</span><span>The fonts are built in, so nothing moves.</span></li><li><a href="#docx-to-html">Put a document on a website</a><span class="bul">Web page</span><span>Choose “Clean code only” to paste it into a site editor.</span></li><li><a href="#docx-to-epub">Read on a phone or e-reader</a><span class="bul">EPUB</span><span>The text reflows to the size you like.</span></li><li><a href="#md-to-pptx">Turn notes into slides</a><span class="bul">PowerPoint</span><span>Each heading becomes a slide, and lists become bullets.</span></li><li><a href="#pdf-to-xlsx">Work with numbers from a PDF or web page</a><span class="bul">Excel</span><span>Numbers and dates become real values you can add up.</span></li><li><a href="#xlsx-to-csv">Move a table between two programs</a><span class="bul">CSV</span><span>Almost everything can read it.</span></li><li><a href="#xlsx-to-json">Use a table in code</a><span class="bul">JSON</span><span>You get one record per row, named by column.</span></li><li><a href="#csv-to-sql">Load a table into a database</a><span class="bul">SQL</span><span>Choose SQLite for one ready-made file, or Parquet for analysis.</span></li><li><a href="#jpg-to-spdf">Search or copy from a scan</a><span class="bul">Searchable PDF</span><span>The pages look the same, with the words added underneath.</span></li><li><a href="#heic-to-jpg">Share photos from an iPhone</a><span class="bul">JPG</span><span>HEIC opens on Apple devices; JPG opens everywhere.</span></li></ul>
     </div>
   </section>
 
@@ -1720,7 +1941,7 @@ dialog > * + * {
         <h2 id="formats-title">Every format, with its strengths and catches</h2>
         <label class="find" for="find">Find a format <input id="find" type="search" autocomplete="off" placeholder="Such as docx or iPhone"></label>
       </div>
-      <div id="table"></div>
+      <div id="table"><details data-line="doc" open><summary>Documents<span>11 formats</span></summary><table><tbody><tr><th scope="row"><div><span class="bul">PDF</span><span>PDF</span></div></th><td class="ext">.pdf</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Sharing and printing. It looks the same everywhere.</td><td><span class="lab">Watch for: </span>Hard to edit. Convert to Word or Markdown to change the text.</td></tr><tr><th scope="row"><div><span class="bul">DOCX</span><span>Word</span></div></th><td class="ext">.docx .docm .dotx .dotm</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Editing together, with comments and tracked changes.</td><td><span class="lab">Watch for: </span>Layout can shift between Word, Google Docs and LibreOffice.</td></tr><tr><th scope="row"><div><span class="bul">DOC</span><span>Word 97–2003</span></div></th><td class="ext">.doc .dot</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Nothing new. Convert it to .docx to keep using it.</td><td><span class="lab">Watch for: </span>Pictures inside old files are not read.</td></tr><tr><th scope="row"><div><span class="bul">ODT</span><span>OpenDocument</span></div></th><td class="ext">.odt .ott</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>LibreOffice, and offices that require open standards.</td><td><span class="lab">Watch for: </span>Word opens it, but may adjust styles.</td></tr><tr><th scope="row"><div><span class="bul">RTF</span><span>Rich Text</span></div></th><td class="ext">.rtf</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Moving formatted text between very different programs.</td><td><span class="lab">Watch for: </span>Files with pictures grow large.</td></tr><tr><th scope="row"><div><span class="bul">EPUB</span><span>EPUB</span></div></th><td class="ext">.epub</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>E-readers and phones, where text should reflow.</td><td><span class="lab">Watch for: </span>Books locked with DRM cannot be opened.</td></tr><tr><th scope="row"><div><span class="bul">PPTX</span><span>PowerPoint</span></div></th><td class="ext">.pptx .pptm .ppsx .potx</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Slides. Headings become slides, lists become bullets.</td><td><span class="lab">Watch for: </span>Animations and slide design are not read.</td></tr><tr><th scope="row"><div><span class="bul">PPT</span><span>PowerPoint 97–2003</span></div></th><td class="ext">.ppt .pps</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Nothing new. Convert it to .pptx.</td><td><span class="lab">Watch for: </span>Only the text of each slide is read.</td></tr><tr><th scope="row"><div><span class="bul">ODP</span><span>OpenDocument slides</span></div></th><td class="ext">.odp</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>LibreOffice Impress.</td><td><span class="lab">Watch for: </span>Slide design is not read.</td></tr><tr><th scope="row"><div><span class="bul">EML</span><span>Email</span></div></th><td class="ext">.eml</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Archiving a message as PDF or text.</td><td><span class="lab">Watch for: </span>Attachments are listed, not included.</td></tr><tr><th scope="row"><div><span class="bul">MSG</span><span>Outlook email</span></div></th><td class="ext">.msg</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Reading Outlook messages without Outlook.</td><td><span class="lab">Watch for: </span>Attachments are listed, not included.</td></tr></tbody></table></details><details data-line="text" open><summary>Text<span>8 formats</span></summary><table><tbody><tr><th scope="row"><div><span class="bul">MD</span><span>Markdown</span></div></th><td class="ext">.md .markdown .mdown .mkd</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Notes, documentation, and text for AI tools.</td><td><span class="lab">Watch for: </span>No fonts, colours or page layout.</td></tr><tr><th scope="row"><div><span class="bul">HTML</span><span>Web page</span></div></th><td class="ext">.html .htm .xhtml</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Publishing on the web, or pasting into a site editor.</td><td><span class="lab">Watch for: </span>Pictures on other websites stay as links, unless you load them.</td></tr><tr><th scope="row"><div><span class="bul">TXT</span><span>Plain text</span></div></th><td class="ext">.txt .text .log</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Anything, anywhere. Just the words.</td><td><span class="lab">Watch for: </span>All formatting and pictures are dropped.</td></tr><tr><th scope="row"><div><span class="bul">TEX</span><span>LaTeX</span></div></th><td class="ext">.tex</td><td class="yn">Saves</td><td><span class="lab">Good for: </span>Papers and theses with formulas.</td><td><span class="lab">Watch for: </span>Needs a LaTeX program to become a PDF.</td></tr><tr><th scope="row"><div><span class="bul">MHT</span><span>Saved web page</span></div></th><td class="ext">.mht .mhtml</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Pages saved from Chrome or Edge with their pictures.</td><td></td></tr><tr><th scope="row"><div><span class="bul">IPYNB</span><span>Jupyter notebook</span></div></th><td class="ext">.ipynb</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Turning an analysis into a report.</td><td><span class="lab">Watch for: </span>Interactive outputs are not kept.</td></tr><tr><th scope="row"><div><span class="bul">SRT</span><span>SRT subtitles</span></div></th><td class="ext">.srt</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Video players and editors.</td><td></td></tr><tr><th scope="row"><div><span class="bul">VTT</span><span>WebVTT subtitles</span></div></th><td class="ext">.vtt</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Subtitles for video on websites.</td><td></td></tr></tbody></table></details><details data-line="table" open><summary>Tables<span>10 formats</span></summary><table><tbody><tr><th scope="row"><div><span class="bul">XLSX</span><span>Excel</span></div></th><td class="ext">.xlsx .xlsm .xltx .xltm</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Sorting, formulas and charts.</td><td><span class="lab">Watch for: </span>Cell colours, charts and macros are not carried over.</td></tr><tr><th scope="row"><div><span class="bul">XLS</span><span>Excel 97–2003</span></div></th><td class="ext">.xls .xlt</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Old systems that insist on .xls.</td><td><span class="lab">Watch for: </span>Holds 65,536 rows at most.</td></tr><tr><th scope="row"><div><span class="bul">XLSB</span><span>Excel binary</span></div></th><td class="ext">.xlsb</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Very large workbooks in Excel.</td><td></td></tr><tr><th scope="row"><div><span class="bul">ODS</span><span>OpenDocument sheet</span></div></th><td class="ext">.ods .fods</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>LibreOffice Calc.</td><td></td></tr><tr><th scope="row"><div><span class="bul">NUMBERS</span><span>Apple Numbers</span></div></th><td class="ext">.numbers</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Opening a Mac spreadsheet on any computer.</td><td><span class="lab">Watch for: </span>Charts are not read.</td></tr><tr><th scope="row"><div><span class="bul">CSV</span><span>CSV</span></div></th><td class="ext">.csv</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Moving one table between any two programs.</td><td><span class="lab">Watch for: </span>One sheet, no formatting, no formulas.</td></tr><tr><th scope="row"><div><span class="bul">TSV</span><span>TSV</span></div></th><td class="ext">.tsv .tab</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Like CSV, for text full of commas.</td><td></td></tr><tr><th scope="row"><div><span class="bul">SQLITE</span><span>SQLite</span></div></th><td class="ext">.sqlite .sqlite3 .db .db3</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>A whole database in one file.</td><td></td></tr><tr><th scope="row"><div><span class="bul">PARQUET</span><span>Parquet</span></div></th><td class="ext">.parquet .pq</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Large tables for pandas, DuckDB or Spark.</td><td><span class="lab">Watch for: </span>Not for opening in Excel.</td></tr><tr><th scope="row"><div><span class="bul">DBF</span><span>dBase</span></div></th><td class="ext">.dbf</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Old databases and map data.</td><td></td></tr></tbody></table></details><details data-line="data" open><summary>Data<span>8 formats</span></summary><table><tbody><tr><th scope="row"><div><span class="bul">JSON</span><span>JSON</span></div></th><td class="ext">.json .geojson .webmanifest</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Web apps, APIs and scripts.</td><td><span class="lab">Watch for: </span>Dates become text.</td></tr><tr><th scope="row"><div><span class="bul">JSONL</span><span>JSON Lines</span></div></th><td class="ext">.jsonl .ndjson</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Logs, big exports and AI training sets.</td><td><span class="lab">Watch for: </span>One record per line.</td></tr><tr><th scope="row"><div><span class="bul">YAML</span><span>YAML</span></div></th><td class="ext">.yaml .yml</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Settings files people edit by hand.</td><td><span class="lab">Watch for: </span>Comments are lost when converting.</td></tr><tr><th scope="row"><div><span class="bul">XML</span><span>XML</span></div></th><td class="ext">.xml .rss .atom .kml .gpx .plist .xsd .opml</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Older business systems, feeds and GPS files.</td><td></td></tr><tr><th scope="row"><div><span class="bul">TOML</span><span>TOML</span></div></th><td class="ext">.toml</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Settings for developer tools.</td><td><span class="lab">Watch for: </span>Has no empty values, so blanks are left out.</td></tr><tr><th scope="row"><div><span class="bul">SQL</span><span>SQL</span></div></th><td class="ext">.sql</td><td class="yn">Saves</td><td><span class="lab">Good for: </span>Loading a table into a database.</td><td><span class="lab">Watch for: </span>Check the column types before running it.</td></tr><tr><th scope="row"><div><span class="bul">VCF</span><span>Contacts</span></div></th><td class="ext">.vcf .vcard</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Phone and email address books.</td><td><span class="lab">Watch for: </span>Photos are not kept.</td></tr><tr><th scope="row"><div><span class="bul">ICS</span><span>Calendar</span></div></th><td class="ext">.ics .ical</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Listing events in a spreadsheet.</td><td><span class="lab">Watch for: </span>Repeating events appear once.</td></tr></tbody></table></details><details data-line="image" open><summary>Pictures<span>10 formats</span></summary><table><tbody><tr><th scope="row"><div><span class="bul">JPG</span><span>JPG</span></div></th><td class="ext">.jpg .jpeg .jfif</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Photos to send or upload.</td><td><span class="lab">Watch for: </span>Slightly blurs text and sharp edges.</td></tr><tr><th scope="row"><div><span class="bul">PNG</span><span>PNG</span></div></th><td class="ext">.png</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Screenshots, logos and see-through pictures.</td><td><span class="lab">Watch for: </span>Large files for photos.</td></tr><tr><th scope="row"><div><span class="bul">WEBP</span><span>WebP</span></div></th><td class="ext">.webp</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Small pictures for websites.</td><td><span class="lab">Watch for: </span>Some older programs cannot open it.</td></tr><tr><th scope="row"><div><span class="bul">HEIC</span><span>HEIC</span></div></th><td class="ext">.heic .heif</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>iPhone photos. Convert to JPG to share them.</td><td></td></tr><tr><th scope="row"><div><span class="bul">AVIF</span><span>AVIF</span></div></th><td class="ext">.avif</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Very small web pictures.</td><td></td></tr><tr><th scope="row"><div><span class="bul">GIF</span><span>GIF</span></div></th><td class="ext">.gif</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Simple animations.</td><td><span class="lab">Watch for: </span>Only the first frame is kept.</td></tr><tr><th scope="row"><div><span class="bul">SVG</span><span>SVG</span></div></th><td class="ext">.svg</td><td class="yn">Opens</td><td><span class="lab">Good for: </span>Logos and drawings that scale to any size.</td><td><span class="lab">Watch for: </span>Converts to pixels.</td></tr><tr><th scope="row"><div><span class="bul">TIF</span><span>TIFF</span></div></th><td class="ext">.tif .tiff</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Print shops, scanners and archives.</td><td><span class="lab">Watch for: </span>Very large files.</td></tr><tr><th scope="row"><div><span class="bul">BMP</span><span>BMP</span></div></th><td class="ext">.bmp .dib</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Old Windows programs.</td><td><span class="lab">Watch for: </span>Very large files.</td></tr><tr><th scope="row"><div><span class="bul">ICO</span><span>Icon</span></div></th><td class="ext">.ico</td><td class="yn">Opens and saves</td><td><span class="lab">Good for: </span>Website and app icons, in all the usual sizes.</td><td></td></tr></tbody></table></details></div>
     </div>
   </section>
 
@@ -1739,12 +1960,29 @@ dialog > * + * {
       </dl>
     </div>
   </section>
+
+  <section class="band" id="questions" aria-labelledby="questions-title">
+    <div class="wrap">
+      <h2 id="questions-title">Questions and answers</h2>
+      <div class="asked">
+        <details open><summary>Is this file converter really free?</summary><p>Yes. There is no account, no watermark, no advertising and no limit on the number of files. The program is open source under the MIT licence, so you may also use it at work, change it and host it yourself.</p></details>
+        <details><summary>Are my files uploaded to a server?</summary><p>No. The page reads and converts them on your own device, and a security policy makes the browser refuse to send them anywhere. To see for yourself, open the page, disconnect from the internet and convert a file.</p></details>
+        <details><summary>How do I convert a PDF to Word?</summary><p>Choose the PDF or drop it on the page, select Word, look at the preview and download the .docx file. The text comes back as paragraphs, lists and tables that you can edit. Pages that are scans are read with OCR.</p></details>
+        <details><summary>How do I turn Markdown with pictures into a PDF?</summary><p>Drop the Markdown file together with its pictures, or the whole folder, or a ZIP of it. If a picture is missing, the page names it and lets you add it. Diagrams, formulas, tables, call-outs and coloured code come through too.</p></details>
+        <details><summary>Can I convert many files at once?</summary><p>Yes. Choose several files, a folder or a ZIP and pick one format for all of them. You can also join them into one document, or tables into one workbook, and download everything as a ZIP.</p></details>
+        <details><summary>Does it work without the internet?</summary><p>Yes. This page is one file with everything inside. Once it is open, it needs no connection, and a saved copy works anywhere.</p></details>
+        <details><summary>Can it read scanned documents and photos?</summary><p>Yes, with OCR on your device. Clear print in English works at once, and other languages can be added. “Searchable PDF” keeps the look of the scan and puts the words underneath. Handwriting is not read reliably.</p></details>
+        <details><summary>Which browsers and devices does it work on?</summary><p>Current versions of Chrome, Edge, Firefox and Safari, on computers, tablets and phones. Nothing has to be installed. Very large files need a computer with enough memory.</p></details>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="sign">
   <div class="wrap">
-    <p>Interchange 1.1.0. Built on open-source software.</p>
-    <details id="credits"><summary>Libraries and licences</summary><ul></ul><button class="alt" id="show-licences" type="button">Show the full licence texts</button><pre id="licences" hidden tabindex="0"></pre></details>
+    <p>Interchange 1.2.0. Developed by Vinayak Patel and Claude, an AI made by Anthropic. Free under the MIT licence.</p>
+    <details id="privacy"><summary>Privacy</summary><p>Your files never leave your device. This page sets no cookies and has no statistics, no advertising and no accounts. It remembers your settings, such as the page size, in this browser only. Pictures on websites are fetched only when you ask for it, and those websites then see your internet address.</p></details>
+    <details id="credits"><summary>Libraries and licences</summary><p>Built on open-source software.</p><ul><li><a href="https://github.com/mozilla/pdf.js">PDF.js</a>, reads and draws PDFs. Apache 2.0.</li><li><a href="https://sheetjs.com">SheetJS</a>, reads Excel, Numbers and dBase files. Apache 2.0.</li><li><a href="https://github.com/tesseract-ocr/tesseract">Tesseract</a>, reads text in scans. Apache 2.0.</li><li><a href="https://github.com/sql-js/sql.js">SQLite and sql.js</a>, databases. Public domain and MIT.</li><li><a href="https://github.com/hyparam/hyparquet">hyparquet</a>, Parquet files. MIT.</li><li><a href="https://github.com/strukturag/libheif">libheif</a>, iPhone photos. LGPL 3.0, used unchanged.</li><li><a href="https://github.com/photopea/UTIF.js">UTIF2</a>, TIFF pictures. MIT.</li><li><a href="https://github.com/markedjs/marked">marked</a>, Markdown. MIT.</li><li><a href="https://github.com/mermaid-js/mermaid">Mermaid</a>, diagrams. MIT.</li><li><a href="https://highlightjs.org">highlight.js</a>, colours for code. BSD 3-clause.</li><li><a href="https://github.com/wooorm/gemoji">gemoji</a>, emoji names. MIT.</li><li><a href="https://temml.org">Temml</a>, formulas. MIT.</li><li><a href="https://github.com/nodeca/js-yaml">js-yaml</a>, YAML. MIT.</li><li><a href="https://github.com/squirrelchat/smol-toml">smol-toml</a>, TOML. BSD 3-clause.</li><li><a href="https://github.com/101arrowz/fflate">fflate</a>, ZIP archives. MIT.</li><li><a href="https://openfontlicense.org">Figtree and Source Sans, Serif and Code</a>, typefaces. SIL Open Font Licence.</li><li><a href="https://dejavu-fonts.github.io">DejaVu Sans</a>, symbols in PDFs. Bitstream Vera licence.</li></ul><button class="alt" id="show-licences" type="button">Show the full licence texts</button><pre id="licences" hidden tabindex="0"></pre></details>
   </div>
 </footer>
 
@@ -1802,6 +2040,16 @@ class UserError extends Error {
     this.code = code;
   }
 }
+
+/** Gives an error that the browser raised a wording that helps: files nested without end, and files that are too large. */
+const explained = e =>
+  /call stack|too much recursion/i.test(e?.message || '')
+    ? new UserError(
+        'This file is nested thousands of levels deep, which no real document is. It is probably damaged, so it cannot be converted.',
+      )
+    : /out of memory|allocation|Invalid (array|string) length/i.test(e?.message || '') && !(e instanceof UserError)
+      ? new UserError('This file is too large for the memory this browser has. Try some of its pages, or a computer with more memory.')
+      : e;
 
 /** The characters that must be escaped in HTML and XML text. */
 const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -1935,14 +2183,20 @@ const splitName = name => {
   const m = /^(.*?)(\.[A-Za-z0-9_]{1,9})?$/s.exec(name);
   return { base: m[1] || name, ext: (m[2] || '').slice(1).toLowerCase() };
 };
-/** A file name that every operating system accepts. */
+/**
+ * A file name that every operating system accepts. Signs that turn the direction of writing go too: they can make a program look like a
+ * document.
+ */
 const safeName = s =>
   String(s)
     .normalize('NFC')
     .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ')
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff\x7f]/g, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120) || 'file';
+    .replace(/^[. ]+/, '')
+    .slice(0, 120)
+    .replace(/[. ]+$/, '')
+    .replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1_') || 'file';
 /** An identifier for headings and anchors: "Costs & fees" becomes "costs-fees". */
 const slug = s =>
   String(s)
@@ -2030,6 +2284,27 @@ function decodeText(bytes, forced) {
 
 /* ---------- packed engines ---------- */
 
+/**
+ * Where the engines lie when they are not in the page: {id: [address, checksum]}. Only the edition for web servers has this, and the
+ * build fills it in (scripts/site.mjs). In the page that is one file it stays null.
+ */
+const PARTS = null;
+/** Fetches one engine from beside the page. The checksum makes sure that it is the one this page was built with. */
+async function fetchPart(id) {
+  const [address, integrity] = PARTS[id];
+  let answer;
+  try {
+    answer = await fetch(new URL(address, document.baseURI), { integrity, credentials: 'omit' });
+  } catch {
+    throw new UserError(
+      navigator.onLine === false
+        ? 'This conversion needs a part of the page that is not on your device yet. Connect to the internet once, and try again.'
+        : 'A part that this conversion needs could not be loaded. Check your connection, reload the page, and try again.',
+    );
+  }
+  if (!answer.ok) throw new UserError('The page has been updated since you opened it. Reload it, and try again.');
+  return new Uint8Array(await answer.arrayBuffer());
+}
 /** Loader for the engines, which sit in the page as compressed text (see docs/architecture.md). Each is unpacked once, when it is first needed. */
 const Packs = (() => {
   const cache = new Map();
@@ -2048,7 +2323,8 @@ const Packs = (() => {
     return map.get(key);
   };
 
-  async function unpack(id) {
+  /** The compressed bytes of an engine that lies in the page. */
+  async function findPart(id) {
     let node = document.getElementById('pk-' + id);
     // While the page is still arriving, a later sibling proves this block is complete.
     if (!node || !node.nextElementSibling) {
@@ -2057,7 +2333,10 @@ const Packs = (() => {
     }
     if (!node) throw new UserError(`This copy of the page is missing a part it needs (${id}). Reload it, or download the file again.`);
     const b64 = node.textContent.trim();
-    const packed = Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : b64ToBytes(b64);
+    return Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : b64ToBytes(b64);
+  }
+  async function unpack(id) {
+    const packed = PARTS ? await fetchPart(id) : await findPart(id);
     if (typeof DecompressionStream === 'function') {
       try {
         return new Uint8Array(
@@ -2097,6 +2376,9 @@ const Packs = (() => {
   };
   return api;
 })();
+
+/** How long a library may take to read a file, in milliseconds: generous even on a phone, but not endless. */
+const patienceFor = bytes => 30_000 + bytes.length / 50;
 
 /** What runs inside every background worker: it waits for the WebAssembly, then answers calls. It sees nothing of the page. */
 function workerMain(glue) {
@@ -2164,12 +2446,20 @@ function makeWorker(packIds, glue, wasmIds = []) {
       throw e;
     }));
   const api = {
-    async call(name, args = [], { transfer = [], progress, signal } = {}) {
+    /** `patience` is how many milliseconds an answer may take. After that the worker is ended and the person gets an explanation. */
+    async call(name, args = [], { transfer = [], progress, signal, patience = 0 } = {}) {
       await start();
       if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
       const id = ++seq;
+      let clock = 0;
       return new Promise((ok, fail) => {
         waiting.set(id, { ok, fail, progress });
+        if (patience)
+          clock = setTimeout(() => {
+            if (!waiting.delete(id)) return;
+            fail(new UserError('Reading this file takes far longer than its size explains, so the page stopped. It is probably damaged.'));
+            api.stop();
+          }, patience);
         signal?.addEventListener(
           'abort',
           () => {
@@ -2181,7 +2471,7 @@ function makeWorker(packIds, glue, wasmIds = []) {
           { once: true },
         );
         worker.postMessage({ id, name, args }, transfer);
-      });
+      }).finally(() => clearTimeout(clock));
     },
     stop() {
       worker?.terminate();
@@ -2211,15 +2501,27 @@ function zipFiles(files, { storeFirst } = {}) {
 const UNPACK_LIMIT = 2e9;
 /** The message for an archive that is over the limit. */
 const tooLarge = () => new UserError('This file unpacks to more than 2 GB, which is more than a browser tab can hold.');
-/** Opens a ZIP, or an Office file, which is a ZIP too: {path: bytes}. */
-function unzip(bytes) {
+/**
+ * Whether something unpacks to a suspicious size. Real documents shrink to a tenth or a fiftieth. Shrinking to less than a three hundredth
+ * and still being large is only reached by files that are made to fill the memory.
+ */
+const isBomb = (packedSize, size) => size > 5e7 && size > packedSize * 300;
+/** The message for such a file. */
+const bomb = () => new UserError('This file unpacks to a size that no real document has. It is damaged, or made to fill the memory.');
+/** Looks at what a ZIP says it holds, without unpacking it. For libraries that unpack by themselves. */
+function checkArchive(bytes) {
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) unzip(bytes, false);
+}
+/** Opens a ZIP, or an Office file, which is a ZIP too: {path: bytes}. With `keep` false it only checks the sizes. */
+function unzip(bytes, keep = true) {
   let total = 0;
   try {
     return fflate.unzipSync(bytes, {
       filter: f => {
         total += f.originalSize;
         if (total > UNPACK_LIMIT) throw tooLarge();
-        return true;
+        if (isBomb(f.size, f.originalSize)) throw bomb();
+        return keep;
       },
     });
   } catch (e) {
@@ -2230,18 +2532,38 @@ function unzip(bytes) {
 /** Opens a .gz file, which holds one file. */
 function gunzip(bytes) {
   const n = bytes.length;
-  if (n > 18 && new DataView(bytes.buffer, bytes.byteOffset + n - 4, 4).getUint32(0, true) > UNPACK_LIMIT) throw tooLarge();
+  const size = n > 18 ? new DataView(bytes.buffer, bytes.byteOffset + n - 4, 4).getUint32(0, true) : 0;
+  if (size > UNPACK_LIMIT) throw tooLarge();
+  if (isBomb(n, size)) throw bomb();
   try {
     return fflate.gunzipSync(bytes);
   } catch {
     throw new UserError('This file is damaged or incomplete, so its contents could not be unpacked.');
   }
 }
+/** How deep the braces of a style sheet are nested. */
+function deepest(css) {
+  let now = 0;
+  let most = 0;
+  for (const c of css) {
+    if (c === '{') most = Math.max(most, ++now);
+    else if (c === '}') now = Math.max(0, now - 1);
+  }
+  return most;
+}
+/** Style sheets nested thousands of blocks deep crash the tab in Chromium, even when nothing is shown. Empties such sheets. */
+const tameStyles = text =>
+  /<style/i.test(text) && deepest(text) > 500
+    ? text.replace(/(<style[^>]*>)([\s\S]*?)(<\/style|$)/gi, (all, start, css, end) => (deepest(css) > 500 ? start + end : all))
+    : text;
+/** Parses markup from a file. Nothing in it runs, loads or is shown. */
+const parseMarkup = (text, type) => new DOMParser().parseFromString(tameStyles(text), type);
+
 /** Reads XML. Stray ampersands, the most common mistake in hand-made files, are repaired. */
 const parseXml = text => {
   if (typeof text !== 'string') text = decodeText(text).text;
   const parse = t => {
-    const d = new DOMParser().parseFromString(t, 'application/xml');
+    const d = parseMarkup(t, 'application/xml');
     return [d, d.getElementsByTagName('parsererror')[0]];
   };
   let [d, err] = parse(text);
@@ -2466,11 +2788,11 @@ const canvasBlob = (canvas, mime = 'image/png', q) =>
 /** The same as canvasBlob, but as bytes. */
 const canvasBytes = async (canvas, mime, q) => new Uint8Array(await (await canvasBlob(canvas, mime, q)).arrayBuffer());
 
-/** Decodes a picture with an <img> element, for types that createImageBitmap does not take. */
-function loadImageElement(blob) {
+/** Decodes a picture with an <img> element, for types that createImageBitmap does not take. Takes a blob or an address. */
+function loadImageElement(from) {
   return new Promise((ok, fail) => {
     const img = new Image();
-    const url = URL.createObjectURL(blob);
+    const url = typeof from === 'string' ? from : URL.createObjectURL(from);
     img.onload = () => {
       ok(img);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -2485,6 +2807,7 @@ function loadImageElement(blob) {
 /** Any picture the browser can show, drawn upright onto a canvas. `max` limits the longer side. */
 async function toCanvas(bytes, mime, { max = 0, scale = 1, background } = {}) {
   let src;
+  let boxes = '';
   let w;
   let h;
   if (mime === 'image/svg+xml') {
@@ -2495,7 +2818,9 @@ async function toCanvas(bytes, mime, { max = 0, scale = 1, background } = {}) {
       /<svg([^>]*)>/i,
       (m, a) => `<svg${a.replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*')/gi, '')} width="${s.w}" height="${s.h}">`,
     );
-    src = await loadImageElement(new Blob([text], { type: mime }));
+    // Drawings with text boxes, as draw.io makes them, lock the canvas they are painted on. From a data: address they do not, except in Safari.
+    boxes = /<foreignObject/i.test(text) && text;
+    src = await loadImageElement(boxes ? `data:${mime};charset=utf-8,${encodeURIComponent(text)}` : new Blob([text], { type: mime }));
     w = s.w * scale;
     h = s.h * scale;
   } else {
@@ -2522,7 +2847,22 @@ async function toCanvas(bytes, mime, { max = 0, scale = 1, background } = {}) {
   x.imageSmoothingQuality = 'high';
   x.drawImage(src, 0, 0, c.width, c.height);
   src.close?.();
+  if (boxes && !readable(x))
+    return toCanvas(utf8(boxes.replace(/<foreignObject[\s\S]*?<\/foreignObject>|<foreignObject[^>]*\/>/gi, '')), mime, {
+      max,
+      scale,
+      background,
+    });
   return c;
+}
+/** Whether the pixels of a canvas can be read. The browser forbids it after painting something it does not trust. */
+function readable(context) {
+  try {
+    context.getImageData(0, 0, 1, 1);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -2580,7 +2920,7 @@ const cellOf = (x, extra) => ({
   ...extra,
 });
 /** A new document. */
-const mkDoc = (blocks, meta = {}, extra) => ({ kind: 'doc', meta, blocks, notes: {}, ...extra });
+const mkDoc = (blocks, meta = {}, extra) => ({ kind: 'doc', meta, blocks, notes: Object.create(null), ...extra });
 /** A new workbook. */
 const mkBook = (sheets, meta = {}) => ({ kind: 'book', meta, sheets });
 
@@ -4172,7 +4512,7 @@ async function drawDiagrams(doc) {
       const title = d.querySelector('title')?.textContent.trim() || /^\s*(?:title|accTitle)[:\s]+(.+)$/m.exec(b.text)?.[1].trim();
       b.drawing = {
         t: 'img',
-        bytes: utf8(new XMLSerializer().serializeToString(d)),
+        bytes: safeSvg(utf8(new XMLSerializer().serializeToString(d))),
         mime: 'image/svg+xml',
         w: Math.ceil(w),
         h: Math.ceil(h),
@@ -4244,6 +4584,109 @@ const callKind = word => {
   const k = String(word).toLowerCase();
   return CALLS[k] ? k : CALL_NAMES[k];
 };
+
+/**
+ * @file The pictures of a document, checked once after reading
+ *
+ * Every writer relies on pictures that a browser can show. This is where the others are turned into such, or set aside with their names.
+ * It is also where drawings lose everything that could run.
+ */
+
+/** More pixels than any browser can hold. A damaged header can claim them. */
+const PIXEL_LIMIT = 2 ** 28;
+
+/** How many shapes a drawing has once every <use> is filled in. A few lines can make a billion. */
+function countShapes(root) {
+  const sizes = new Map();
+  const count = e => {
+    if (sizes.has(e)) return sizes.get(e);
+    sizes.set(e, 1); // a shape that uses itself is not drawn
+    let n = 1;
+    for (const child of e.children) n += count(child);
+    if (e.localName === 'use') {
+      const id = (attr(e, 'href') || '').slice(1);
+      const other = id && root.querySelector(`[id="${CSS.escape(id)}"]`);
+      if (other) n += count(other);
+    }
+    sizes.set(e, n);
+    return n;
+  };
+  return count(root);
+}
+
+/** An SVG drawing without anything that could run or call a server once somebody opens it by itself. */
+function safeSvg(bytes) {
+  const text = decodeText(bytes).text;
+  const root = parseMarkup(text, 'image/svg+xml').documentElement;
+  if (root.localName !== 'svg' || root.querySelector('parsererror') || countShapes(root) > 500_000) return null;
+  const away = /^(script|iframe|object|embed|link|meta|base|form|video|audio|handler|listener)$/i;
+  const outside = /@import[^;]*;?|url\(\s*(['"]?)(?!\1\s*(?:#|data:image\/))[^)]*\)/gi;
+  for (const e of [root, ...root.querySelectorAll('*')]) {
+    if (away.test(e.localName)) {
+      e.remove();
+      continue;
+    }
+    if (e.localName === 'style') e.textContent = e.textContent.replace(outside, 'none');
+    for (const a of [...e.attributes]) {
+      const value = a.value.replace(/[\0-\x20]+/g, '');
+      if (/^on/i.test(a.localName)) e.removeAttributeNode(a);
+      else if (/^(href|src)$/i.test(a.localName)) {
+        // a link may lead to a website, but a picture may not load one
+        const good = e.localName === 'a' ? /^(#|https?:|mailto:)/i : /^(#|data:(image|font)\/)/i;
+        if (!good.test(value)) e.removeAttributeNode(a);
+      } else if (/^(set|animate)$/i.test(e.localName) && /^(to|from|by|values)$/.test(a.localName) && /script:/i.test(value))
+        e.removeAttributeNode(a);
+      else if (/url\(/i.test(a.value)) a.value = a.value.replace(outside, 'none');
+    }
+  }
+  return utf8(new XMLSerializer().serializeToString(root));
+}
+
+/** A picture that every writer can use, or null when it is damaged or of a kind that browsers cannot show. */
+async function usablePicture(bytes, mime) {
+  if (mime === 'image/heic' || mime === 'image/tiff') {
+    const { canvas } = (await openPicture(bytes, mime)).frames[0];
+    return encodePicture(canvas, 2200);
+  }
+  if (!mime || mime === 'image/emf' || mime === 'image/wmf') return null;
+  if (mime === 'image/svg+xml') {
+    bytes = safeSvg(bytes);
+    if (!bytes) return null;
+  }
+  const s = imageSize(bytes, mime);
+  if (s && s.w * s.h > PIXEL_LIMIT) return null;
+  const img = await loadImageElement(new Blob([bytes], { type: mime }));
+  return img.naturalWidth || mime === 'image/svg+xml' ? { bytes, mime } : null;
+}
+
+/** Looks at every picture of a document. Those that cannot be used lose their bytes, and doc.broken lists their names. */
+async function checkPictures(doc) {
+  const list = docImages(doc).filter(n => n.bytes);
+  const checked = new Map();
+  const work = sideBySide(4);
+  for (const n of list) {
+    if (checked.has(n.bytes)) continue;
+    checked.set(n.bytes, null);
+    await work.add(async () => {
+      checked.set(n.bytes, await usablePicture(n.bytes, n.mime).catch(() => null));
+    });
+  }
+  await work.end();
+  const broken = new Set();
+  for (const n of list) {
+    const good = checked.get(n.bytes);
+    if (good) {
+      if (good.bytes !== n.bytes && !(n.w && n.h)) fitImage(Object.assign(n, good));
+      else Object.assign(n, good);
+      continue;
+    }
+    broken.add(n.name || n.alt || 'a picture without a name');
+    n.url ||= n.name || '';
+    n.broken = true;
+    delete n.bytes;
+  }
+  doc.broken = [...broken];
+}
 
 /**
  * @file Reader: web pages
@@ -4332,6 +4775,7 @@ function cssLookup(doc) {
     if (node.media && (/print/.test(node.media) || !matchMedia(node.media).matches)) continue;
     let rules;
     try {
+      if (deepest(node.textContent) > 30) continue; // thousands of blocks inside each other crash the browser
       const s = new CSSStyleSheet();
       s.replaceSync(node.textContent.replace(/@import[^;]+;/g, ''));
       rules = s.cssRules;
@@ -4377,7 +4821,7 @@ class HtmlReader {
     this.doc = doc;
     this.env = env;
     this.css = cssLookup(doc);
-    this.notes = {};
+    this.notes = Object.create(null);
     this.remote = 0;
   }
 
@@ -4991,7 +5435,7 @@ class HtmlReader {
     }
     const alt = (n.getAttribute('alt') || n.getAttribute('title') || '').trim();
     const src = (n.getAttribute('src') || n.getAttribute('data-src') || attr(n, 'href') || '').trim();
-    if (!src) return null;
+    if (!src || /^[\s\0-\x1f]*(javascript|vbscript):/i.test(src)) return null;
     if (w && h && w <= 2 && h <= 2) return null;
     const img = { t: 'img', alt };
     if (w) img.w = w;
@@ -5010,13 +5454,14 @@ class HtmlReader {
       if (got) {
         img.bytes = got;
         img.mime = sniffImage(got);
+        img.name = fileName(decodeUri(src.split(/[?#]/)[0]).replace(/\\/g, '/'));
       } else {
         img.url = this.url(src);
         this.remote++;
       }
     }
     if (img.bytes) fitImage(img);
-    return img.bytes && !img.mime ? null : img;
+    return img.bytes && !img.mime && !img.name ? null : img;
   }
 }
 /** Fills in the display size of a picture (CSS pixels) from whatever is known. */
@@ -5041,7 +5486,7 @@ function fitImage(img) {
  * names, when they came along with it.
  */
 function docFromHtml(html, env = {}) {
-  const d = typeof html === 'string' ? new DOMParser().parseFromString(html, 'text/html') : html;
+  const d = typeof html === 'string' ? parseMarkup(html, 'text/html') : html;
   for (const link of env.resolve ? d.querySelectorAll('link[rel~=stylesheet i][href]:not([rel~=alternate i])') : []) {
     const css = env.resolve(link.getAttribute('href'));
     if (!css) continue;
@@ -5090,7 +5535,7 @@ const githubSlug = s =>
 
 /** Settings after a picture or a heading, as in `{width=50%}` or `{#name .class}`. Returns {id, width, height}. */
 function braces(s) {
-  const o = {};
+  const o = Object.create(null);
   for (const [, id, key, a, b, c] of s.matchAll(/#([\w:.-]+)|([\w-]+)=(?:"([^"]*)"|'([^']*)'|([^\s}]+))/g))
     if (id) o.id = id;
     else o[key.toLowerCase()] = a ?? b ?? c;
@@ -5154,7 +5599,7 @@ async function docFromMarkdown(text, env = {}) {
       /* not front matter after all */
     }
   }
-  const notes = {};
+  const notes = Object.create(null);
   const q = s => esc(s);
   const span = (tex, display) => `<span data-tex="${q(tex.trim())}"${display ? ' data-display="1"' : ''}></span>`;
   // marked asks at every paragraph where the next piece of ours may start. Only this paragraph matters, so the search
@@ -5310,7 +5755,7 @@ async function docFromMarkdown(text, env = {}) {
   ];
   const md = new marked.Marked({ gfm: true, breaks: !!env.breaks, extensions });
   const toBlocks = src => {
-    const d = new DOMParser().parseFromString(`<body>${md.parse(src)}</body>`, 'text/html');
+    const d = parseMarkup(`<body>${md.parse(src)}</body>`, 'text/html');
     for (const p of d.querySelectorAll('blockquote > p:first-child')) {
       // > [!NOTE], and with a title of its own in Obsidian
       const t = p.firstChild;
@@ -5485,16 +5930,17 @@ function textList(lines) {
 
 /** Reads a Jupyter notebook: text, code and the saved results. */
 async function docFromNotebook(text, env = {}) {
-  const nb = JSON.parse(text);
+  const nb = parseJson(text);
+  if (!nb || typeof nb !== 'object') throw new UserError('This file is not a notebook.');
   const blocks = [];
   const src = c => (Array.isArray(c) ? c.join('') : String(c ?? ''));
   const lang = nb.metadata?.language_info?.name || nb.metadata?.kernelspec?.language || 'python';
-  const notes = {};
+  const notes = Object.create(null);
   let remote = 0;
   for (const cell of nb.cells || nb.worksheets?.[0]?.cells || []) {
     if (cell.cell_type === 'markdown' || cell.cell_type === 'heading') {
       const d = await docFromMarkdown(
-        cell.cell_type === 'heading' ? '#'.repeat(cell.level || 1) + ' ' + src(cell.source) : src(cell.source),
+        cell.cell_type === 'heading' ? '#'.repeat(clamp(Math.trunc(+cell.level) || 1, 1, 6)) + ' ' + src(cell.source) : src(cell.source),
         {
           ...env,
           resolve: p => {
@@ -5883,7 +6329,7 @@ class DocxReader {
   constructor(files, env = {}) {
     this.pk = new OfficePackage(files);
     this.env = env;
-    this.notes = {};
+    this.notes = Object.create(null);
     this.fields = [];
     this.losses = new Set();
     this.path = this.pk.byType('', 'officeDocument') || 'word/document.xml';
@@ -6702,7 +7148,7 @@ class OdfReader {
   constructor(files, env = {}) {
     this.files = files;
     this.env = env;
-    this.notes = {};
+    this.notes = Object.create(null);
     this.n = 0;
     this.lists = new Map();
     this.styles = new Map();
@@ -7521,15 +7967,15 @@ async function docFromEpub(files, env = {}) {
   const spine = pages.filter(s => s.linear);
   const aside = new Map(pages.filter(s => !s.linear).map(s => [s.path, s]));
   const blocks = [];
-  const notes = {};
+  const notes = Object.create(null);
   const idOf = new Map(pages.map(s => [s.path, 'ch-' + slug(s.id)]));
   let remote = 0;
   for (const s of spine) {
     const text = decodeText(files[s.path]).text;
-    let d = new DOMParser().parseFromString(text, 'application/xhtml+xml');
-    if (d.getElementsByTagName('parsererror').length) d = new DOMParser().parseFromString(text, 'text/html');
+    let d = parseMarkup(text, 'application/xhtml+xml');
+    if (d.getElementsByTagName('parsererror').length) d = parseMarkup(text, 'text/html');
     else
-      d = new DOMParser().parseFromString(
+      d = parseMarkup(
         new XMLSerializer()
           .serializeToString(d.documentElement)
           .replace(/<([a-z][\w:]*)([^>]*)\/>/gi, (m, t, a) =>
@@ -7657,11 +8103,11 @@ function gatherCode(blocks) {
 function docFromRtf(bytes) {
   const src = latin1(bytes);
   if (!/^\s*\{\\rtf/.test(src)) throw new UserError('This file is not valid RTF.');
-  const fonts = {};
+  const fonts = Object.create(null);
   const colors = [];
-  const styles = {};
+  const styles = Object.create(null);
   const meta = {};
-  const notes = {};
+  const notes = Object.create(null);
   const n = src.length;
   let ansi = 'windows-1252';
   let defFont = null;
@@ -8207,7 +8653,7 @@ function docFromRtf(bytes) {
       case 'colortbl':
         for (const q of chunk)
           if (q === ';') {
-            colors.push(rgbSet ? '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('') : null);
+            colors.push(rgbSet ? '#' + rgb.map(v => (v & 255).toString(16).padStart(2, '0')).join('') : null);
             rgb.fill(0);
             rgbSet = false;
           }
@@ -9101,7 +9547,7 @@ function parseMime(bytes) {
     const m = /\r?\n\r?\n/.exec(raw);
     const top = m ? raw.slice(0, m.index) : raw;
     const body = m ? raw.slice(m.index + m[0].length) : '';
-    const h = {};
+    const h = Object.create(null);
     for (const l of top.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)) {
       const k = /^([\w-]+):\s*(.*)$/.exec(l);
       if (k) h[k[1].toLowerCase()] ??= k[2];
@@ -9209,7 +9655,7 @@ function docFromEml(bytes, { web = false } = {}) {
 function docFromMsg(bytes) {
   const ole = new OleFile(bytes);
   const fixed = ole.stream('__properties_version1.0');
-  const numbers = {};
+  const numbers = Object.create(null);
   let time = 0;
   if (fixed) {
     const v = new DataView(fixed.buffer, fixed.byteOffset, fixed.byteLength);
@@ -9285,16 +9731,16 @@ function lzfu(b) {
   let w = pre.length;
   let i = 16;
   let o = 0;
-  const out = new Uint8Array(raw);
-  while (i < b.length && o < raw) {
+  const out = new Uint8Array(Math.min(raw, b.length * 9)); // two bytes never unpack to more than 17
+  while (i < b.length && o < out.length) {
     const f = b[i++];
-    for (let k = 0; k < 8 && o < raw && i < b.length; k++) {
+    for (let k = 0; k < 8 && o < out.length && i < b.length; k++) {
       if ((f >> k) & 1) {
         const x = (b[i++] << 8) | b[i++];
         let off = x >> 4;
         let l = (x & 15) + 2;
         if (off === w) return out.subarray(0, o);
-        while (l-- && o < raw) {
+        while (l-- && o < out.length) {
           const c = d[off];
           off = (off + 1) & 4095;
           out[o++] = c;
@@ -9348,7 +9794,9 @@ const sheetWorker = makeWorker(['xlsx'], () => {
         const ws = wb.Sheets[name];
         if (!ws || ws['!type'] === 'chart') return;
         const state = wb.Workbook?.Sheets?.[si]?.Hidden || 0;
-        const data = ws['!data'] || [];
+        // a damaged file can name a row or column far beyond what any spreadsheet has
+        const data = (ws['!data'] || []).slice(0, 1048576);
+        for (const r in data) if (data[r]?.length > 16384) data[r].length = 16384;
         const rows = [];
         const fmt = [];
         const disp = [];
@@ -9497,15 +9945,26 @@ const sheetWorker = makeWorker(['xlsx'], () => {
 /** Reads .xlsx, .xls, .xlsb, .numbers, .dbf and .ods. Hidden sheets are left out unless asked for. */
 async function bookFromSpreadsheet(bytes, { hidden = false, password, signal, fmt } = {}) {
   const apple = fmt === 'numbers';
+  if (fmt === 'dbf' && bytes.length > 32) {
+    // the header says how many records follow; a damaged one can claim billions
+    const v = new DataView(bytes.buffer, bytes.byteOffset);
+    const room = Math.floor((bytes.length - v.getUint16(8, true)) / (v.getUint16(10, true) || 1));
+    if (v.getUint32(4, true) > Math.max(0, room)) {
+      bytes = bytes.slice();
+      new DataView(bytes.buffer).setUint32(4, Math.max(0, room), true);
+    }
+  }
   let r;
   if (
+    fmt === 'ods' ||
     latin1(bytes, 0, 120).includes('opendocument.spreadsheet') ||
     (/^\s*<\?xml/.test(latin1(bytes, 0, 60)) && latin1(bytes, 0, 9000).includes('opendocument.spreadsheet'))
   )
     r = await readOds(bytes);
   else
     try {
-      r = await sheetWorker.call('read', [bytes, { password }], { signal });
+      checkArchive(bytes);
+      r = await sheetWorker.call('read', [bytes, { password }], { signal, patience: patienceFor(bytes) });
     } catch (e) {
       if (e.message === 'PASSWORD')
         throw new UserError(
@@ -9575,11 +10034,13 @@ function excelFormat(style, all, depth = 0) {
   for (const n of style.children) {
     const a = k => attr(n, k);
     const long = a('style') === 'long';
-    const dec = +(a('decimal-places') || 0);
+    // no number has more digits than that, whatever a damaged file says
+    const digits = (k, or = 0) => clamp(Math.trunc(+(a(k) ?? or)) || 0, 0, 30);
+    const dec = digits('decimal-places');
     switch (n.localName) {
       case 'number': {
-        const min = +(a('min-integer-digits') ?? 1);
-        const md = Math.min(dec, +(a('min-decimal-places') ?? dec));
+        const min = digits('min-integer-digits', 1);
+        const md = Math.min(dec, digits('min-decimal-places', dec));
         const g = a('grouping') === 'true';
         s +=
           a('decimal-places') === null && !g && min <= 1
@@ -9589,7 +10050,7 @@ function excelFormat(style, all, depth = 0) {
         break;
       }
       case 'scientific-number':
-        s += `0${dec ? '.' + '0'.repeat(dec) : ''}E+${'0'.repeat(+(a('min-exponent-digits') || 2))}`;
+        s += `0${dec ? '.' + '0'.repeat(dec) : ''}E+${'0'.repeat(digits('min-exponent-digits', 2) || 2)}`;
         break;
       case 'fraction':
         s += '# ?/?';
@@ -10142,7 +10603,27 @@ async function parseYaml(text) {
     if (e) throw new UserError(`This YAML has a mistake${e.mark ? ` on line ${e.mark.line + 1}` : ''}: ${e.reason || e.message}.`);
   }
   docs = docs.filter(d => d !== undefined && d !== null);
+  countValues(docs);
   return plainDates(docs.length === 1 ? docs[0] : docs);
+}
+/**
+ * In YAML one value can stand in many places. Twelve lines can so become a billion values, and a value can even contain itself.
+ * Counts what would come out, without building it, and refuses too much.
+ */
+function countValues(value, sizes = new Map()) {
+  if (!value || typeof value !== 'object' || value instanceof Date) return 1;
+  const known = sizes.get(value);
+  if (known === 0) throw new UserError('This YAML contains a value that refers to itself, so it has no end.');
+  if (known) return known;
+  sizes.set(value, 0);
+  let n = 1;
+  for (const v of Object.values(value)) n += countValues(v, sizes);
+  if (n > 2e7)
+    throw new UserError(
+      'This YAML repeats its values so often that more than 20 million would come out, which is more than a browser can hold.',
+    );
+  sizes.set(value, n);
+  return n;
 }
 /** Reads TOML. */
 async function parseToml(text) {
@@ -10168,7 +10649,7 @@ function xmlToData(text) {
     return t;
   };
   const go = n => {
-    const o = {};
+    const o = Object.create(null);
     let text = '';
     for (const a of n.attributes) if (!/^xmlns(:|$)/.test(a.name)) o['@' + a.name] = typed(a.value); // an XML name can equal a built-in one, such as constructor
     for (let c = n.firstChild; c; c = c.nextSibling) {
@@ -10206,7 +10687,7 @@ const unfold = t =>
 const vLine = l => {
   const m = /^([^:;]+)((?:;(?:[^":]|"[^"]*")*)?):(.*)$/s.exec(l);
   if (!m) return null;
-  const p = {};
+  const p = Object.create(null);
   for (const x of m[2].split(';').filter(Boolean)) {
     const [k, v = ''] = x.split('=');
     const key = v ? k.toUpperCase() : 'TYPE';
@@ -10254,7 +10735,7 @@ function bookFromVcf(text) {
   for (const card of unfold(text)
     .split(/BEGIN:VCARD/i)
     .slice(1)) {
-    const o = {};
+    const o = Object.create(null);
     const put = (k, v) => {
       if (v) o[k] = o[k] ? `${o[k]}; ${v}` : v;
     };
@@ -10349,7 +10830,7 @@ function bookFromIcs(text) {
   };
   for (const l of unfold(text).split('\n')) {
     if (/^BEGIN:(VEVENT|VTODO)/i.test(l)) {
-      o = {};
+      o = Object.create(null);
       depth = 0;
       continue;
     }
@@ -10564,7 +11045,7 @@ const parquetWorker = makeWorker(['parquet'], () => ({
 async function bookFromSqlite(bytes, { signal } = {}) {
   let r;
   try {
-    r = await sqlWorker.call('read', [bytes], { signal });
+    r = await sqlWorker.call('read', [bytes], { signal, patience: patienceFor(bytes) });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new UserError(
@@ -10579,7 +11060,7 @@ async function bookFromSqlite(bytes, { signal } = {}) {
 /** A Parquet file as one sheet. */
 async function bookFromParquet(bytes, { name = 'Data', signal } = {}) {
   try {
-    const r = await parquetWorker.call('read', [bytes], { signal });
+    const r = await parquetWorker.call('read', [bytes], { signal, patience: patienceFor(bytes) });
     return mkBook([{ name, rows: r.rows, head: true }]);
   } catch (e) {
     if (e.name === 'AbortError') throw e;
@@ -10650,7 +11131,7 @@ async function openPicture(bytes, mime, { signal } = {}) {
     }
     let r;
     try {
-      r = await pictureWorker.call(mime === 'image/heic' ? 'heic' : 'tiff', [bytes], { signal });
+      r = await pictureWorker.call(mime === 'image/heic' ? 'heic' : 'tiff', [bytes], { signal, patience: patienceFor(bytes) });
     } catch (e) {
       if (e.name === 'AbortError') throw e;
       throw new UserError('This picture could not be opened. It may be damaged, or use a variant this page does not know.');
@@ -10665,6 +11146,10 @@ async function openPicture(bytes, mime, { signal } = {}) {
       frames.push({ canvas: c, w: f.w, h: f.h });
     }
     return { kind: 'image', frames };
+  }
+  if (mime === 'image/svg+xml') {
+    bytes = safeSvg(bytes);
+    if (!bytes) throw new UserError('This drawing is damaged, or it repeats its shapes far more often than a browser can draw.');
   }
   let c;
   try {
@@ -14753,7 +15238,7 @@ async function preparePictures(
   }
   // a picture that is only an address becomes a line of text that leads to it, except where the format can point to pictures itself
   const absent = n =>
-    links
+    links && !n.broken
       ? n
       : /^https?:/i.test(n.url || '')
         ? run(`Picture: ${n.alt || /^https?:\/*([^/?#]*)/i.exec(n.url)[1] || n.url}`, { i: true, link: n.url })
@@ -19249,8 +19734,10 @@ async function writePdf(
  * Writes CSV, JSON, YAML, XML, TOML, SQL, SQLite, Parquet, contacts and subtitles.
  */
 
+/** Text that Excel takes for a formula when it opens a CSV file. Numbers and phone numbers such as -5 and +49 30 1234 are not meant. */
+const FORMULA = /^\s*(?:[=@]|[+-].*[(!|])/;
 /** A sheet as CSV or TSV. values: 'clean' gives plain numbers and ISO dates, 'shown' gives what the sheet shows. Returns {text, bom}. */
-function writeCsv(sheet, { delim = ',', values = 'clean', bom = 'auto', header = true } = {}) {
+function writeCsv(sheet, { delim = ',', values = 'clean', bom = 'auto', header = true, harmless = false } = {}) {
   let s = trimSheet(sheet);
   const shown = values === 'shown';
   const comma = delim === ';';
@@ -19272,12 +19759,20 @@ function writeCsv(sheet, { delim = ',', values = 'clean', bom = 'auto', header =
   }
   const plain = v => (comma && typeof v === 'number' ? rawCell(v).replace('.', ',') : rawCell(v));
   const q = v => (bad.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  let formulas = 0;
+  const guard = v => {
+    if (!FORMULA.test(v)) return v;
+    formulas++;
+    return harmless ? `'${v}` : v;
+  };
   const lines = [];
   for (let r = !header && s.head ? 1 : 0; r < s.rows.length; r++)
-    lines.push(s.rows[r].map((v, c) => q(shown || typeof v === 'string' ? showCell(s, r, c) : plain(v))).join(delim));
+    lines.push(
+      s.rows[r].map((v, c) => q(typeof v === 'string' ? guard(showCell(s, r, c)) : shown ? showCell(s, r, c) : plain(v))).join(delim),
+    );
   const text = lines.join('\r\n') + (lines.length ? '\r\n' : '');
   const mark = bom === true || (bom === 'auto' && /[^\x00-\x7f]/.test(text));
-  return { text: (mark ? '\ufeff' : '') + text, bom: mark };
+  return { text: (mark ? '\ufeff' : '') + text, bom: mark, formulas: harmless ? 0 : formulas };
 }
 /** Any value as JSON, indented as asked. */
 const jsonText = (value, { indent = '2' } = {}) =>
@@ -20405,7 +20900,13 @@ class Source {
     return true;
   }
   /** A quick look, so the page can describe the file and suggest what to do. */
-  async inspect(cx = {}) {
+  inspect(cx = {}) {
+    return this.look(cx).catch(e => {
+      throw explained(e);
+    });
+  }
+  /** The work of inspect(). */
+  async look(cx) {
     if (this.kind === 'pdf') {
       // a damaged page can keep the engine busy without end, and fill the memory
       if (await Promise.race([this.inspectPdf(), sleep(Source.patience * 1000)])) return this;
@@ -20437,9 +20938,10 @@ class Source {
       this.info.words = (blocksText(d.blocks).match(/[\p{L}\p{N}]+/gu) || []).length;
       this.info.tables = docTables(d).length;
       this.info.pictures = docImages(d).filter(i => i.bytes).length;
-      const away = docImages(d).filter(i => !i.bytes);
+      const away = docImages(d).filter(i => !i.bytes && !i.broken);
       this.info.remote = uniq(away.map(i => i.url || '').filter(u => /^(https?:)?\/\//i.test(u)));
       this.info.undrawn = d.undrawn || [];
+      this.info.broken = d.broken || [];
       this.info.missing = uniq(
         away
           .filter(i => !/^(https?:)?\/\//i.test(i.url || ''))
@@ -20509,6 +21011,7 @@ class Source {
     return this.once(key, async () => {
       const d = await this.readDoc(o, env);
       fillContents(d);
+      await checkPictures(d);
       await colourCode(d);
       await drawDiagrams(d);
       return d;
@@ -20589,7 +21092,7 @@ class Source {
           return bookFromParquet(this.bytes, { name: this.base.slice(0, 31), ...cx });
         default: {
           const book = await bookFromSpreadsheet(this.bytes, { fmt: this.fmt, hidden: o.hidden, password: this.opts.password, ...cx });
-          if (this.fmt === 'dbf') book.sheets[0].name = this.base.slice(0, 31); // the one format here whose table has no name
+          if (this.fmt === 'dbf' && book.sheets.length) book.sheets[0].name = this.base.slice(0, 31); // the one format here whose table has no name
           return book;
         }
       }
@@ -20922,6 +21425,7 @@ const OPTIONS = {
     ],
   },
   bom: { label: 'Mark as UTF-8 so Excel shows accents', short: 'accents in Excel', type: 'toggle', def: 'auto' },
+  noFormulas: { label: 'Stop texts from running as formulas', short: 'safe formulas', type: 'toggle', def: false },
   types: { label: 'Turn numbers and dates into real values', short: 'real numbers and dates', type: 'toggle', def: true },
   split: { label: 'Give nested lists a sheet of their own', short: 'nested lists', type: 'toggle', def: true },
   indent: {
@@ -21096,6 +21600,20 @@ const perSheet = async (src, o, cx, ext, make) => {
       };
     }),
   );
+};
+/** One CSV or TSV file per sheet, with a warning when a spreadsheet would run some of its texts as formulas. */
+const csvFiles = async (src, o, cx, ext, options) => {
+  let formulas = 0;
+  const files = await perSheet(src, o, cx, ext, sheet => {
+    const made = writeCsv(sheet, { ...options, values: o.csvValues, harmless: !!o.noFormulas });
+    formulas += made.formulas;
+    return made.text;
+  });
+  if (formulas)
+    cx.note?.(
+      `${plural(formulas, 'text')} here ${formulas === 1 ? 'starts' : 'start'} like a formula, and Excel would run ${formulas === 1 ? 'it' : 'them'}. If the file comes from a stranger, turn on “${OPTIONS.noFormulas.label}” in the settings.`,
+    );
+  return files;
 };
 /** Says so when a picture had to be made smaller, because it is more than this browser can draw. */
 const tellSmaller = ({ full, width, height }, o, cx) => {
@@ -21274,13 +21792,10 @@ const TARGETS = {
     ],
   },
   csv: {
-    opts: ['csvDelim', 'csvValues', 'bom'],
-    run: (s, o, cx) => perSheet(s, o, cx, 'csv', t => writeCsv(t, { delim: o.csvDelim, values: o.csvValues, bom: o.bom }).text),
+    opts: ['csvDelim', 'csvValues', 'bom', 'noFormulas'],
+    run: (s, o, cx) => csvFiles(s, o, cx, 'csv', { delim: o.csvDelim, bom: o.bom }),
   },
-  tsv: {
-    opts: ['csvValues'],
-    run: (s, o, cx) => perSheet(s, o, cx, 'tsv', t => writeCsv(t, { delim: '\t', values: o.csvValues, bom: false }).text),
-  },
+  tsv: { opts: ['csvValues', 'noFormulas'], run: (s, o, cx) => csvFiles(s, o, cx, 'tsv', { delim: '\t', bom: false }) },
   json: {
     opts: ['indent', 'nested'],
     run: async (s, o, cx) => [{ name: `${s.base}.json`, text: jsonText((await s.data(o, cx)).value, o) }],
@@ -21552,7 +22067,7 @@ function settle(src, target, chosen = {}) {
 const showsPictures = target => ['doc', 'image'].includes(TARGETS[target].line) || ['html', 'tex'].includes(target);
 /** What could not be read from a file, in sentences, so that nothing is left out silently. */
 function missingParts(src, target) {
-  const { lostPages = [], unsaved = 0, missing = [], remote = [], undrawn = [] } = src.info;
+  const { lostPages = [], unsaved = 0, missing = [], remote = [], undrawn = [], broken = [] } = src.info;
   const out = [];
   const shows = showsPictures(target);
   if (shows && missing.length + remote.length) {
@@ -21562,6 +22077,12 @@ function missingParts(src, target) {
       target === 'html'
         ? `${plural(n, 'picture')} ${n === 1 ? 'is' : 'are'} only linked, not inside the file: ${names}${n > 4 ? ' and more' : ''}.`
         : `${plural(n, 'picture')} ${n === 1 ? 'is' : 'are'} not in the result: ${names}${n > 4 ? ' and more' : ''}.`,
+    );
+  }
+  if (shows && broken.length) {
+    const [are, they] = broken.length === 1 ? ['is', 'it is'] : ['are', 'they are'];
+    out.push(
+      `${plural(broken.length, 'picture')} ${are} not in the result, because ${they} damaged or of a kind that browsers cannot show: ${listed(broken.slice(0, 4))}${broken.length > 4 ? ' and more' : ''}.`,
     );
   }
   if (shows && undrawn.length)
@@ -21599,7 +22120,12 @@ async function convert(src, target, chosen = {}, { progress, signal } = {}) {
     src.opts.encoding = o.encoding;
     src.close();
   }
-  const files = describeFiles(await t.run(src, o, { progress, signal, note: s => notes.push(s) }), target);
+  const files = describeFiles(
+    await t.run(src, o, { progress, signal, note: s => notes.push(s) }).catch(e => {
+      throw explained(e);
+    }),
+    target,
+  );
   signal?.throwIfAborted();
   notes.push(...missingParts(src, target));
   const extra = files.filter(f => f.extra).length;
@@ -21634,6 +22160,7 @@ function guidance(src, target) {
       msg: ['attachments (they are listed)'],
     }[f] || [];
   if ((i.missing?.length || i.remote?.length) && showsPictures(target) && target !== 'html') srcLost.push('the pictures that are missing');
+  if (i.broken?.length && showsPictures(target)) srcLost.push('damaged pictures');
   for (const x of i.losses || [])
     srcLost.push(
       {
@@ -21861,7 +22388,12 @@ function renumberNotes(doc, tag) {
  * Several files as one: pages in turn, or one sheet per file. `chosen` holds the settings, or is a function that gives them for each source.
  * The result also carries what the preview shows, as `src` or `book`.
  */
-async function combine(sources, target, chosen = {}, cx = {}) {
+const combine = (...args) =>
+  combined(...args).catch(e => {
+    throw explained(e);
+  });
+/** The work of combine(). */
+async function combined(sources, target, chosen = {}, cx = {}) {
   const base = `${sources[0].base} and ${sources.length - 1} more`;
   const own = src => (typeof chosen === 'function' ? chosen(src) : chosen);
   const o = settle(sources[0], target, own(sources[0]));
@@ -21898,7 +22430,7 @@ async function combine(sources, target, chosen = {}, cx = {}) {
     return single(bytes, { book });
   }
   const blocks = [];
-  const footnotes = {};
+  const footnotes = Object.create(null);
   let typo = null;
   for (const [i, s] of sources.entries()) {
     cx.progress?.(`Reading ${s.name}`, i / sources.length);
@@ -21984,7 +22516,7 @@ async function openFiles(list, { onError } = {}) {
         const files = unzip(f.bytes);
         for (const [p, b] of Object.entries(files))
           if (b.length && !/(^|\/)(__MACOSX|\.)/.test(p) && !p.endsWith('/'))
-            loose.push({ name: p.split('/').pop(), path: p, bytes: b, packed: true });
+            loose.push({ name: p.split(/[/\\]/).pop(), path: p, bytes: b, packed: true });
         continue;
       }
       ready.push({ ...f, fmt });
@@ -22046,13 +22578,13 @@ globalThis.Interchange = {
 };
 
 /**
- * @file The interface
+ * @file The guide on the page
  *
- * The map, the list of files, the previews, and everything that answers a click, a key, a drop or a paste.
+ * Builds the map, the trip planner, the advice and the list of formats. Nothing here waits for a click or looks at the page, so the build
+ * runs the same functions and puts their markup into the page (see scripts/prerender.mjs). Search engines and people without JavaScript
+ * can read it there, and nothing jumps when the page starts.
  */
 
-/** An element by its id. */
-const $ = id => document.getElementById(id);
 /** Builds an element: h('button.go', { onclick }, 'Text', child). Strings are always text, never markup. */
 function h(spec, props, ...children) {
   const [tag, ...classes] = spec.split('.');
@@ -22071,6 +22603,212 @@ function h(spec, props, ...children) {
   el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
   return el;
 }
+/** Text with a capital first letter. */
+const upper = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
+/** The coloured label of a format, such as DOCX. */
+const badge = id =>
+  h('span.bul', { 'data-line': (TARGETS[id] || FORMATS[id]).line }, (id === 'spdf' ? 'pdf' : FORMATS[id].ext).toUpperCase());
+
+/** A small train seen from the side, with three windows, drawn around 0,0. */
+const TRAIN = ['M-19-10h26q13 0 13 13v3q0 4-4 4h-35q-3 0-3-3v-14q0-3 3-3z', 'M-17-6v6h7v-6zM-7-6v6h7v-6zM3-6v6h11q-2-6-8-6z'];
+
+/** The advice under "Which format should you choose?": the goal, a usual start, the format, and the reason. */
+const GOALS = [
+  ['Change the text of a PDF', 'pdf', 'docx', 'Text, lists and tables come back as normal, editable content.'],
+  ['Give a document to an AI tool', 'pdf', 'md', 'Small and clean, and it keeps headings, links and tables.'],
+  ['Send something that looks the same for everyone', 'docx', 'pdf', 'The fonts are built in, so nothing moves.'],
+  ['Put a document on a website', 'docx', 'html', 'Choose “Clean code only” to paste it into a site editor.'],
+  ['Read on a phone or e-reader', 'docx', 'epub', 'The text reflows to the size you like.'],
+  ['Turn notes into slides', 'md', 'pptx', 'Each heading becomes a slide, and lists become bullets.'],
+  ['Work with numbers from a PDF or web page', 'pdf', 'xlsx', 'Numbers and dates become real values you can add up.'],
+  ['Move a table between two programs', 'xlsx', 'csv', 'Almost everything can read it.'],
+  ['Use a table in code', 'xlsx', 'json', 'You get one record per row, named by column.'],
+  ['Load a table into a database', 'csv', 'sql', 'Choose SQLite for one ready-made file, or Parquet for analysis.'],
+  ['Search or copy from a scan', 'jpg', 'spdf', 'The pages look the same, with the words added underneath.'],
+  ['Share photos from an iPhone', 'heic', 'jpg', 'HEIC opens on Apple devices; JPG opens everywhere.'],
+];
+/** Shorter names for the map. */
+const STOP = {
+  doc: 'Word .doc',
+  odt: 'ODT',
+  ppt: 'PPT slides',
+  odp: 'ODP slides',
+  msg: 'Outlook',
+  mht: 'Saved page',
+  ipynb: 'Notebook',
+  srt: 'SRT',
+  vtt: 'WebVTT',
+  xls: 'Excel .xls',
+  xlsb: 'Excel .xlsb',
+  ods: 'ODS',
+  numbers: 'Numbers',
+};
+
+/** The libraries and typefaces inside the page. */
+const CREDITS = [
+  ['PDF.js', 'reads and draws PDFs', 'Apache 2.0', 'https://github.com/mozilla/pdf.js'],
+  ['SheetJS', 'reads Excel, Numbers and dBase files', 'Apache 2.0', 'https://sheetjs.com'],
+  ['Tesseract', 'reads text in scans', 'Apache 2.0', 'https://github.com/tesseract-ocr/tesseract'],
+  ['SQLite and sql.js', 'databases', 'Public domain and MIT', 'https://github.com/sql-js/sql.js'],
+  ['hyparquet', 'Parquet files', 'MIT', 'https://github.com/hyparam/hyparquet'],
+  ['libheif', 'iPhone photos', 'LGPL 3.0, used unchanged', 'https://github.com/strukturag/libheif'],
+  ['UTIF2', 'TIFF pictures', 'MIT', 'https://github.com/photopea/UTIF.js'],
+  ['marked', 'Markdown', 'MIT', 'https://github.com/markedjs/marked'],
+  ['Mermaid', 'diagrams', 'MIT', 'https://github.com/mermaid-js/mermaid'],
+  ['highlight.js', 'colours for code', 'BSD 3-clause', 'https://highlightjs.org'],
+  ['gemoji', 'emoji names', 'MIT', 'https://github.com/wooorm/gemoji'],
+  ['Temml', 'formulas', 'MIT', 'https://temml.org'],
+  ['js-yaml', 'YAML', 'MIT', 'https://github.com/nodeca/js-yaml'],
+  ['smol-toml', 'TOML', 'BSD 3-clause', 'https://github.com/squirrelchat/smol-toml'],
+  ['fflate', 'ZIP archives', 'MIT', 'https://github.com/101arrowz/fflate'],
+  ['Figtree and Source Sans, Serif and Code', 'typefaces', 'SIL Open Font Licence', 'https://openfontlicense.org'],
+  ['DejaVu Sans', 'symbols in PDFs', 'Bitstream Vera licence', 'https://dejavu-fonts.github.io'],
+];
+
+/** The address of a trip within the page, such as #pdf-to-docx. */
+const tripLink = (from, to) => `#${from}-to-${to}`;
+/** Reads such an address. Gives null for everything that is not a conversion this page can do. */
+function tripOf(hash) {
+  const m = /^#([a-z\d]{2,8})-to-([a-z\d]{2,8})$/.exec(hash || '');
+  return m && Object.hasOwn(FORMATS, m[1]) && FORMATS[m[1]].opens && goesTo(m[1]).includes(m[2]) ? { from: m[1], to: m[2] } : null;
+}
+/** Stands in for a file of a format, to ask what such a file can become and what is kept. */
+const typical = fmt => ({ kind: kindOf(fmt), fmt, text: '', info: { tables: 1, sheets: 1, pages: 2, pictures: 1, frames: 1, records: 1 } });
+/** Everything a format can become here. */
+const goesTo = fmt => targetsFor(typical(fmt)).all;
+/** "a PDF", "an Excel": the right article in front of the name of a format. */
+const aFile = id => `${/^([AEIO]|S[QRV]|X)/.test(FORMATS[id].name) ? 'an' : 'a'} ${FORMATS[id].name}`;
+/** What people ask for most, as links into the planner. */
+const POPULAR = [
+  ['pdf', 'docx'],
+  ['pdf', 'md'],
+  ['md', 'pdf'],
+  ['md', 'docx'],
+  ['docx', 'pdf'],
+  ['docx', 'md'],
+  ['html', 'md'],
+  ['pdf', 'xlsx'],
+  ['xlsx', 'csv'],
+  ['csv', 'json'],
+  ['json', 'xlsx'],
+  ['heic', 'jpg'],
+];
+
+/** The five lines of the map with their stops. */
+const mapParts = () =>
+  Object.entries(LINES).map(([line, name]) =>
+    h(
+      'div',
+      { 'data-line': line },
+      h('h2', name),
+      h(
+        'ul',
+        Object.values(FORMATS)
+          .filter(f => f.line === line)
+          .map(f =>
+            h(
+              'li',
+              h(
+                `button.stop${f.opens && f.saves ? '' : f.opens ? '.tick' : '.square'}`,
+                { type: 'button', 'data-format': f.id },
+                STOP[f.id] || f.name,
+              ),
+            ),
+          ),
+      ),
+    ),
+  );
+/** The advice, each entry a link into the planner. */
+const goalParts = () =>
+  GOALS.map(([goal, from, to, text]) =>
+    h('li', h('a', { href: tripLink(from, to) }, goal), h('span.bul', TARGETS[to].name), h('span', text)),
+  );
+/** The links to what people ask for most. */
+const popularParts = () =>
+  POPULAR.map(([from, to]) => h('li', h('a', { href: tripLink(from, to) }, `${FORMATS[from].name} to ${TARGETS[to].name}`)));
+/** The choices of one list of the planner, grouped like the map. */
+function tripChoices(ids, chosen) {
+  const lineOf = id => (TARGETS[id] || FORMATS[id]).line;
+  return Object.entries(LINES)
+    .map(([line, name]) => [name, ids.filter(id => lineOf(id) === line)])
+    .filter(([, list]) => list.length)
+    .map(([name, list]) =>
+      h(
+        'optgroup',
+        { label: name },
+        list.map(id =>
+          h('option', { value: id, selected: id === chosen }, TARGETS[id] && !FORMATS[id] ? TARGETS[id].name : FORMATS[id].name),
+        ),
+      ),
+    );
+}
+/** What to expect of a trip: what is kept, what is not, and a tip. */
+function tripParts({ from, to }) {
+  const g = guidance(typical(from), to);
+  const list = (title, items) =>
+    h(
+      'div',
+      h('h4', title),
+      h(
+        'ul',
+        items.map(x => h('li', upper(x))),
+      ),
+    );
+  return [
+    h('h3', `${FORMATS[from].name} to ${TARGETS[to].name}`),
+    h('div.sides', list('Kept', g.kept), list('Not kept', g.lost.length ? g.lost : ['Nothing is lost'])),
+    g.tip && h('p.tip', g.tip),
+  ];
+}
+/** The list of formats, all or those that contain the words looked for. */
+function tableParts(words = '', open = true) {
+  const q = words.trim().toLowerCase().replace(/^\./, '');
+  const groups = Object.entries(LINES)
+    .map(([line, name]) => [
+      line,
+      name,
+      Object.values(FORMATS).filter(
+        f => f.line === line && (!q || [f.name, f.id, ...f.exts, f.good, f.watch, name].join(' ').toLowerCase().includes(q)),
+      ),
+    ])
+    .filter(g => g[2].length);
+  const lab = t => h('span.lab', t + ' ');
+  if (!groups.length) return [h('p', `No format matches “${words}”. Try an extension such as docx, or a program such as Excel.`)];
+  return groups.map(([line, name, list]) =>
+    h(
+      'details',
+      { 'data-line': line, open: !!q || open },
+      h('summary', name, h('span', plural(list.length, 'format'))),
+      h(
+        'table',
+        h(
+          'tbody',
+          list.map(f =>
+            h(
+              'tr',
+              h('th', { scope: 'row' }, h('div', h('span.bul', f.ext.toUpperCase()), h('span', f.name))),
+              h('td.ext', f.exts.map(e => '.' + e).join(' ')),
+              h('td.yn', f.opens && f.saves ? 'Opens and saves' : f.opens ? 'Opens' : 'Saves'),
+              h('td', lab('Good for:'), f.good),
+              h('td', f.watch && [lab('Watch for:'), f.watch]),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+/** The libraries and their licences. */
+const creditParts = () => CREDITS.map(([name, use, licence, url]) => h('li', h('a', { href: url }, name), `, ${use}. ${licence}.`));
+
+/**
+ * @file The interface
+ *
+ * The map, the list of files, the previews, and everything that answers a click, a key, a drop or a paste.
+ */
+
+/** An element by its id. */
+const $ = id => document.getElementById(id);
 /** Replaces what is inside `host`, keeping the keyboard focus on the element with the same id. */
 function swap(host, ...nodes) {
   const id = host.contains(document.activeElement) && document.activeElement.id;
@@ -22084,12 +22822,6 @@ const say = text => {
     $('say').textContent = text;
   }, 60);
 };
-/** Text with a capital first letter. */
-const upper = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
-/** The coloured label of a format, such as DOCX. */
-const badge = id =>
-  h('span.bul', { 'data-line': (TARGETS[id] || FORMATS[id]).line }, (id === 'spdf' ? 'pdf' : FORMATS[id].ext).toUpperCase());
-
 /** What each result is for, in a few words. */
 const WHY = {
   pdf: 'to send or print',
@@ -22459,7 +23191,7 @@ async function fetchPictures(got) {
 function closeNetwork() {
   const policy = document.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
-  policy.content = "connect-src 'none'";
+  policy.content = `connect-src ${PARTS ? "'self'" : "'none'"}`;
   document.head.append(policy);
 }
 
@@ -22579,11 +23311,10 @@ async function inspect(f) {
 /** Any error as a sentence for the person. Unexpected errors also go to the browser's console. */
 const messageOf = e => {
   if (!(e instanceof UserError)) console.error(e);
+  e = explained(e);
   return e instanceof UserError
     ? e.message
-    : /memory|allocation|Invalid array length|Invalid string length/i.test(e?.message || '')
-      ? 'This file is too large for the memory this browser has. Try some of its pages, or a computer with more memory.'
-      : 'Something in this file could not be read. It may be damaged, or use a feature this page does not know.';
+    : 'Something in this file could not be read. It may be damaged, or use a feature this page does not know.';
 };
 /** Drops the joined result, because the list of files has changed. */
 function dropJoint() {
@@ -23814,7 +24545,7 @@ const view = {
   /** A web page, in a frame that runs nothing and loads nothing from the network, whatever the page contains. */
   html(box, html) {
     const f = h('iframe', { sandbox: '', title: 'Preview' });
-    f.srcdoc = html
+    f.srcdoc = tameStyles(html)
       .replace(/<a (?=[^>]*href=["']?(?!["']?#))/gi, '<a target="_blank" ')
       .replace(/^(\s*<!doctype[^>]*>)?/i, m => m + NO_NETWORK);
     box.style.overflow = 'hidden';
@@ -24154,8 +24885,6 @@ async function viewResult(box, f, j, alive) {
 
 /* ---------- the lines: the map at the start, and the route of the current conversion ---------- */
 
-/** A small train seen from the side, with three windows, drawn around 0,0. */
-const TRAIN = ['M-19-10h26q13 0 13 13v3q0 4-4 4h-35q-3 0-3-3v-14q0-3 3-3z', 'M-17-6v6h7v-6zM-7-6v6h7v-6zM3-6v6h11q-2-6-8-6z'];
 /** An SVG path element. */
 const svgPath = (d, props) => {
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -24257,106 +24986,96 @@ function drawRoute() {
 
 /* ---------- guidance on the page ---------- */
 
-/** The advice under "Which format should you choose?": the goal, the format, and the reason. */
-const GOALS = [
-  ['Change the text of a PDF', 'docx', 'Text, lists and tables come back as normal, editable content.'],
-  ['Give a document to an AI tool', 'md', 'Small and clean, and it keeps headings, links and tables.'],
-  ['Send something that looks the same for everyone', 'pdf', 'The fonts are built in, so nothing moves.'],
-  ['Put a document on a website', 'html', 'Choose “Clean code only” to paste it into a site editor.'],
-  ['Read on a phone or e-reader', 'epub', 'The text reflows to the size you like.'],
-  ['Turn notes into slides', 'pptx', 'Each heading becomes a slide, and lists become bullets.'],
-  ['Work with numbers from a PDF or web page', 'xlsx', 'Numbers and dates become real values you can add up.'],
-  ['Move a table between two programs', 'csv', 'Almost everything can read it.'],
-  ['Use a table in code', 'json', 'You get one record per row, named by column.'],
-  ['Load a table into a database', 'sql', 'Choose SQLite for one ready-made file, or Parquet for analysis.'],
-  ['Search or copy from a scan', 'spdf', 'The pages look the same, with the words added underneath.'],
-  ['Share photos from an iPhone', 'jpg', 'HEIC opens on Apple devices; JPG opens everywhere.'],
-];
-/** Shorter names for the map. */
-const STOP = {
-  doc: 'Word .doc',
-  odt: 'ODT',
-  ppt: 'PPT slides',
-  odp: 'ODP slides',
-  msg: 'Outlook',
-  mht: 'Saved page',
-  ipynb: 'Notebook',
-  srt: 'SRT',
-  vtt: 'WebVTT',
-  xls: 'Excel .xls',
-  xlsb: 'Excel .xlsb',
-  ods: 'ODS',
-  numbers: 'Numbers',
-};
-/** Fills in the map, the advice, the format list, the samples and the credits. */
-function buildGuide() {
-  const all = Object.values(FORMATS);
-  $('map').append(
-    ...Object.entries(LINES).map(([l, name]) =>
-      h(
-        'div',
-        { 'data-line': l },
-        h('h2', name),
-        h(
-          'ul',
-          all
-            .filter(f => f.line === l)
-            .map(f =>
-              h(
-                'li',
-                h(
-                  `button.stop${f.opens && f.saves ? '' : f.opens ? '.tick' : '.square'}`,
-                  { type: 'button', onclick: () => aboutFormat(f.id) },
-                  STOP[f.id] || f.name,
-                ),
-              ),
-            ),
-        ),
-      ),
+/** The trip in the planner. `mine` is true once the person has chosen it, so that it is also used for files that are dropped. */
+const trip = { from: 'pdf', to: 'docx', mine: false };
+/** Shows a trip: fills both lists, colours the line, and lets the train run. */
+function showTrip({ from, to }, { ride = true } = {}) {
+  const all = goesTo(from);
+  if (!all.includes(to)) [to] = targetsFor(typical(from)).best;
+  Object.assign(trip, { from, to });
+  swap(
+    $('trip-from'),
+    tripChoices(
+      Object.values(FORMATS)
+        .filter(f => f.opens)
+        .map(f => f.id),
+      from,
     ),
   );
-  $('goals').append(...GOALS.map(([goal, id, text]) => h('li', h('b', goal), h('span.bul', TARGETS[id].name), h('span', text))));
-  const table = () => {
-    const q = $('find').value.trim().toLowerCase().replace(/^\./, '');
-    const groups = Object.entries(LINES)
-      .map(([l, name]) => [
-        l,
-        name,
-        all.filter(f => f.line === l && (!q || [f.name, f.id, ...f.exts, f.good, f.watch, name].join(' ').toLowerCase().includes(q))),
-      ])
-      .filter(g => g[2].length);
-    const lab = t => h('span.lab', t + ' ');
-    swap(
-      $('table'),
-      groups.length
-        ? groups.map(([l, name, list]) =>
-            h(
-              'details',
-              { 'data-line': l, open: !!q || innerWidth >= 680 },
-              h('summary', name, h('span', plural(list.length, 'format'))),
-              h(
-                'table',
-                h(
-                  'tbody',
-                  list.map(f =>
-                    h(
-                      'tr',
-                      h('th', { scope: 'row' }, h('div', h('span.bul', f.ext.toUpperCase()), h('span', f.name))),
-                      h('td.ext', f.exts.map(e => '.' + e).join(' ')),
-                      h('td.yn', f.opens && f.saves ? 'Opens and saves' : f.opens ? 'Opens' : 'Saves'),
-                      h('td', lab('Good for:'), f.good),
-                      h('td', f.watch && [lab('Watch for:'), f.watch]),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          )
-        : h('p', `No format matches “${$('find').value}”. Try an extension such as docx, or a program such as Excel.`),
-    );
+  swap($('trip-to'), tripChoices(all, to));
+  swap($('trip-plan'), tripParts(trip));
+  $('trip-go').textContent = `Choose ${aFile(from)} file`;
+  $('trip-turn').disabled = !(Object.hasOwn(FORMATS, to) && FORMATS[to].opens && goesTo(to).includes(from));
+  const track = $('track');
+  track.style.setProperty('--a', `var(--${FORMATS[from].line})`);
+  track.style.setProperty('--b', `var(--${TARGETS[to].line})`);
+  if (ride && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    track.querySelector('.tram').animate([{ left: '0%' }, { left: '100%' }], { duration: 1100, easing: 'cubic-bezier(.45,.05,.25,1)' });
+}
+/** A trip that the person chose: it also goes into the address, so that it can be shared and bookmarked. */
+function chooseTrip(next, { scroll = false } = {}) {
+  trip.mine = true;
+  showTrip(next);
+  try {
+    history.replaceState(history.state, '', tripLink(trip.from, trip.to));
+  } catch {
+    /* some viewers do not allow it */
+  }
+  if (scroll) $('trip').scrollIntoView({ block: 'start' });
+}
+/** Converts new files as planned, when they are of the planned kind. */
+function followTrip(fresh) {
+  const files = (fresh || []).filter(f => f.state === 'ready');
+  if (!trip.mine || !files.length || !files.every(f => f.src.fmt === trip.from && targetsFor(f.src).all.includes(trip.to))) return;
+  if (files.length === 1 && app.sel !== files[0].id) return;
+  choose(trip.to);
+}
+/** Opens files that the person picked, dropped or pasted, and follows the plan. */
+const openAndFollow = async list => followTrip(await addFiles(list));
+/** While a stop of the map is pointed at, only the formats it can become stay bright. */
+function trace(stop) {
+  const id = stop?.dataset.format;
+  const on =
+    id && new Set([id, ...(FORMATS[id].opens ? goesTo(id) : Object.keys(FORMATS).filter(x => FORMATS[x].opens && goesTo(x).includes(id)))]);
+  $('map').classList.toggle('tracing', !!id);
+  for (const s of $('map').querySelectorAll('.stop')) s.classList.toggle('on', !!on && on.has(s.dataset.format));
+}
+/** Fills in the map, the planner, the advice, the format list, the samples and the credits. */
+function buildGuide() {
+  // the build has written the guide into the page already; drawing it again would only cost time
+  const map = $('map');
+  map.onclick = e => {
+    const stop = e.target.closest('.stop');
+    if (stop) aboutFormat(stop.dataset.format);
   };
-  table();
-  $('find').addEventListener('input', table);
+  map.onpointerover = e => e.pointerType !== 'touch' && trace(e.target.closest('.stop'));
+  map.onpointerleave = () => trace(null);
+  map.addEventListener('focusin', e => e.target.matches(':focus-visible') && trace(e.target.closest('.stop')));
+  map.addEventListener('focusout', () => trace(null));
+  const planned = tripOf(location.hash);
+  trip.mine = !!planned;
+  if (planned) showTrip(planned, { ride: false });
+  $('trip-from').onchange = e => chooseTrip({ from: e.target.value, to: trip.to });
+  $('trip-to').onchange = e => chooseTrip({ from: trip.from, to: e.target.value });
+  $('trip-turn').onclick = () => chooseTrip({ from: trip.to, to: trip.from });
+  $('trip-go').onclick = () => {
+    trip.mine = true;
+    pickFiles(FORMATS[trip.from].exts.map(e => '.' + e).join(','));
+  };
+  addEventListener('hashchange', () => {
+    const next = tripOf(location.hash);
+    if (next) chooseTrip(next, { scroll: true });
+  });
+  document.addEventListener('click', e => {
+    // the same link twice changes no address, so it would do nothing the second time
+    const link = e.target.closest?.('a[href^="#"]');
+    const next = link && link.getAttribute('href') === location.hash && tripOf(location.hash);
+    if (next) chooseTrip(next, { scroll: true });
+  });
+  if (planned) requestAnimationFrame(() => $('trip').scrollIntoView({ block: 'start', behavior: 'instant' }));
+  // on a phone the long list starts folded
+  if (innerWidth < 680) for (const group of $('table').children) group.open = false;
+  $('find').addEventListener('input', () => swap($('table'), tableParts($('find').value, innerWidth >= 680)));
   $('samples').append(
     ...SAMPLES.map(([label, id, make]) =>
       h(
@@ -24378,9 +25097,6 @@ function buildGuide() {
       ),
     ),
   );
-  $('credits')
-    .querySelector('ul')
-    .append(...CREDITS.map(([name, use, licence, url]) => h('li', h('a', { href: url }, name), `, ${use}. ${licence}.`)));
   $('show-licences').onclick = async () => {
     const p = $('licences');
     p.hidden = false;
@@ -24394,8 +25110,7 @@ function buildGuide() {
 function aboutFormat(id) {
   const f = FORMATS[id];
   const d = $('about');
-  const fake = { kind: kindOf(id), fmt: id, info: { tables: 1 } };
-  const goes = f.opens ? targetsFor(fake).all : [];
+  const goes = f.opens ? goesTo(id) : [];
   swap(
     d,
     h('div.top', { 'data-line': f.line }, h('span.bul', f.ext.toUpperCase()), h('h2', { id: 'about-title' }, f.name)),
@@ -24422,7 +25137,7 @@ function aboutFormat(id) {
         h('p', { style: 'font-weight:700;margin-bottom:8px' }, 'It can become'),
         h(
           'div.goes',
-          goes.map(t => badge(t)),
+          goes.map(t => h('a', { href: tripLink(id, t), onclick: () => d.close(), title: `${f.name} to ${TARGETS[t].name}` }, badge(t))),
         ),
       ),
     h(
@@ -24437,34 +25152,13 @@ function aboutFormat(id) {
               pickFiles(f.exts.map(e => '.' + e).join(','));
             },
           },
-          `Choose ${/^([AEIO]|S[QRV]|X)/.test(f.name) ? 'an' : 'a'} ${f.name} file`,
+          `Choose ${aFile(id)} file`,
         ),
       h('button.alt', { type: 'button', onclick: () => d.close() }, 'Close'),
     ),
   );
   d.showModal();
 }
-
-/** The libraries and typefaces inside the page. */
-const CREDITS = [
-  ['PDF.js', 'reads and draws PDFs', 'Apache 2.0', 'https://github.com/mozilla/pdf.js'],
-  ['SheetJS', 'reads Excel, Numbers and dBase files', 'Apache 2.0', 'https://sheetjs.com'],
-  ['Tesseract', 'reads text in scans', 'Apache 2.0', 'https://github.com/tesseract-ocr/tesseract'],
-  ['SQLite and sql.js', 'databases', 'Public domain and MIT', 'https://github.com/sql-js/sql.js'],
-  ['hyparquet', 'Parquet files', 'MIT', 'https://github.com/hyparam/hyparquet'],
-  ['libheif', 'iPhone photos', 'LGPL 3.0, used unchanged', 'https://github.com/strukturag/libheif'],
-  ['UTIF2', 'TIFF pictures', 'MIT', 'https://github.com/photopea/UTIF.js'],
-  ['marked', 'Markdown', 'MIT', 'https://github.com/markedjs/marked'],
-  ['Mermaid', 'diagrams', 'MIT', 'https://github.com/mermaid-js/mermaid'],
-  ['highlight.js', 'colours for code', 'BSD 3-clause', 'https://highlightjs.org'],
-  ['gemoji', 'emoji names', 'MIT', 'https://github.com/wooorm/gemoji'],
-  ['Temml', 'formulas', 'MIT', 'https://temml.org'],
-  ['js-yaml', 'YAML', 'MIT', 'https://github.com/nodeca/js-yaml'],
-  ['smol-toml', 'TOML', 'BSD 3-clause', 'https://github.com/squirrelchat/smol-toml'],
-  ['fflate', 'ZIP archives', 'MIT', 'https://github.com/101arrowz/fflate'],
-  ['Figtree and Source Sans, Serif and Code', 'typefaces', 'SIL Open Font Licence', 'https://openfontlicense.org'],
-  ['DejaVu Sans', 'symbols in PDFs', 'Bitstream Vera licence', 'https://dejavu-fonts.github.io'],
-];
 
 /* ---------- samples, made by the converter itself ---------- */
 
@@ -24573,10 +25267,52 @@ const SAMPLES = [
   ],
 ];
 
+/* ---------- only on a web server ---------- */
+
+/** Keeps the page on the device, and offers to fetch the engines that were not needed yet. */
+function startSite() {
+  if (!PARTS || !isSecureContext || !('serviceWorker' in navigator)) return;
+  const register = () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('The page cannot be kept for offline use.', e));
+  if (document.readyState === 'complete') register();
+  else addEventListener('load', register, { once: true });
+  const button = $('keep');
+  const all = Object.values(PARTS).map(([address]) => new URL(address, document.baseURI).href);
+  const done = () => {
+    button.textContent = 'Everything is on this device';
+    button.disabled = true;
+  };
+  button.hidden = false;
+  $('questions').addEventListener(
+    'toggle',
+    async () => {
+      const store = await caches.open('interchange-parts').catch(() => null);
+      const have = new Set((await store?.keys())?.map(r => r.url));
+      if (all.every(url => have.has(url))) done();
+    },
+    { capture: true },
+  );
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const store = await caches.open('interchange-parts');
+      let n = 0;
+      for (const url of all) {
+        button.textContent = `Keeping part ${++n} of ${all.length}`;
+        if (!(await store.match(url))) await store.add(url);
+      }
+      done();
+      say('Everything is on this device now. The converter works without the internet.');
+    } catch {
+      button.disabled = false;
+      button.textContent = 'That did not work. Try again';
+    }
+  };
+}
+
 /* ---------- starting up ---------- */
 
 /** Phones and tablets grey out the types they do not know, so there any file can be chosen. */
-const pickFiles = (accept, { folder = false, then = addFiles } = {}) => {
+const pickFiles = (accept, { folder = false, then = openAndFollow } = {}) => {
   const p = $('picker');
   p.webkitdirectory = folder;
   p.onchange = () => then(p.files);
@@ -24604,7 +25340,7 @@ const typedFile = (text, html) => {
   buildGuide();
   drawMap();
   $('choose').onclick = $('add').onclick = () => pickFiles();
-  $('picker').onchange = e => addFiles(e.target.files);
+  $('picker').onchange = e => openAndFollow(e.target.files);
   $('clear').onclick = startOver;
   $('settings').onsubmit = e => e.preventDefault();
   $('home').onclick = e => {
@@ -24685,7 +25421,7 @@ const typedFile = (text, html) => {
     e.preventDefault();
     deep = 0;
     over(false);
-    addFiles(await dropped(e.dataTransfer));
+    openAndFollow(await dropped(e.dataTransfer));
   });
   for (const d of document.querySelectorAll('dialog'))
     d.addEventListener('click', e => {
@@ -24721,10 +25457,15 @@ const typedFile = (text, html) => {
     restoreState({ ...state, files: state.files.map(f => ({ ...f, bytes: b64ToBytes(f.bytes), beside: f.beside.map(bytes) })) });
   });
   if (globalThis.allowedSites?.length) finishWebLoad();
+  startSite();
   document.documentElement.dataset.ready = 'yes';
 }
 </script>
-<script>if (!document.documentElement.dataset.ready) document.getElementById('old').hidden = false;</script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  if (!document.documentElement.dataset.ready) document.getElementById('old').hidden = false;
+});
+</script>
 
 <!-- The engines: compressed, as text, and only unpacked when a conversion needs them -->
 <script type="text/plain" id="pk-marked" data-size="65742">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</script>
