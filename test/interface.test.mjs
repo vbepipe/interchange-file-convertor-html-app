@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { after, afterEach, before, describe, test } from 'node:test';
 import { unzipSync } from 'fflate';
 import { BROWSER, fixture, openPage } from './helpers.mjs';
@@ -312,6 +314,160 @@ describe('several files', () => {
     assert.ok(!(await page.locator('#desk').isVisible()));
     await choose('people.csv', 'depths.tsv');
     assert.equal(await page.locator('#targets [aria-pressed=true]').count(), 0);
+  });
+});
+
+describe('pictures that a text names', () => {
+  const circle = { name: 'circle.png', data: fs.readFileSync(fixture('circle.png')) };
+  const chart = { name: 'chart.png', data: fs.readFileSync(fixture('chart.png')) };
+  const report = { name: 'trip.md', data: '# Trip\n\n![A circle](images/circle.png)\n\n![A chart](images/chart.png)\n' };
+  const inPdf = () =>
+    page.evaluate(() => new Set(latin1(app.files[0].job.result.files[0].bytes).match(/\/Subtype ?\/Image\/Width \d+/g) || []).size);
+  /** Chooses files with a button of the page. */
+  const give = async (button, chosen) => {
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'), page.click(button)]);
+    await picker.setFiles(
+      typeof chosen === 'string' ? chosen : chosen.map(f => ({ name: f.name, mimeType: '', buffer: Buffer.from(f.data) })),
+    );
+    await page.waitForTimeout(300);
+    await settled();
+  };
+  test('are asked for, and the PDF is made again when they arrive', async () => {
+    await choose(report);
+    assert.match(await words('#missing'), /2 pictures missing: circle\.png and chart\.png/);
+    await convertTo('pdf');
+    assert.equal(await inPdf(), 0);
+    assert.match(await words('.out'), /2 pictures are not in the result: circle\.png and chart\.png/);
+    assert.match(await words('#expect'), /Not kept\s*The pictures that are missing\./);
+    await give('#add-pictures', [circle]);
+    assert.match(await words('#missing'), /1 picture missing: chart\.png/);
+    assert.ok((await inPdf()) > 0);
+    await give('#add-pictures', [chart]);
+    assert.equal(await page.locator('#missing').count(), 0);
+    assert.deepEqual(
+      (await files()).map(f => [f.name, f.job]),
+      [['trip.md', 'done']],
+    );
+    assert.doesNotMatch(await words('.out'), /not in the result/);
+    assert.match(await words('#expect'), /Nothing is lost/);
+  });
+  test('can simply be dropped afterwards, or come before the text', async () => {
+    await choose(report);
+    await send('drop', { items: [circle, chart] });
+    assert.equal((await files()).length, 1);
+    assert.equal(await page.locator('#missing').count(), 0);
+    await startOver();
+    await choose(circle, chart);
+    await choose(report);
+    assert.deepEqual(
+      (await files()).map(f => f.name),
+      ['trip.md'],
+    );
+    assert.equal(await page.locator('#missing').count(), 0);
+  });
+  test('are found in a folder, and its other files are left alone', async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pictures-'));
+    fs.mkdirSync(path.join(folder, 'images'));
+    for (const f of [circle, chart]) fs.writeFileSync(path.join(folder, 'images', f.name), f.data);
+    fs.writeFileSync(path.join(folder, 'notes.txt'), 'circle.png');
+    await choose(report);
+    await give('#add-folder', folder);
+    fs.rmSync(folder, { recursive: true });
+    assert.deepEqual(
+      (await files()).map(f => f.name),
+      ['trip.md'],
+    );
+    assert.equal(await page.locator('#missing').count(), 0);
+  });
+  test('may have a new name when only one is missing', async () => {
+    await choose({ name: 'one.md', data: '![a](images/boat.jpg)' });
+    await give('#add-pictures', [{ name: 'IMG_4711.PNG', data: circle.data }]);
+    assert.equal(await page.locator('#missing').count(), 0);
+  });
+  test('are not confused with others', async () => {
+    await choose(report);
+    await give('#add-pictures', [{ name: 'other.png', data: circle.data }]);
+    assert.match(await words('#targets'), /None of the missing pictures was among the chosen files/);
+    assert.match(await words('#missing'), /2 pictures missing/);
+  });
+  test('are asked for once for several texts', async () => {
+    await choose(report, { name: 'second.md', data: '![b](circle.png)' });
+    await page.click('#t-pdf');
+    await settled();
+    assert.match(await words('#missing'), /2 pictures missing/);
+    await give('#add-pictures', [circle, chart]);
+    assert.equal(await page.locator('#missing').count(), 0);
+    assert.deepEqual(
+      (await files()).map(f => f.job),
+      ['done', 'done'],
+    );
+  });
+  test('on websites are loaded when the person wants it, from those sites only', async () => {
+    const asked = [];
+    await session.context.route(/^https:/, route => {
+      const url = route.request().url();
+      asked.push(url);
+      const headers = { 'access-control-allow-origin': '*' };
+      return route.fulfill({ status: url.includes('closed') ? 404 : 200, contentType: 'image/png', headers, body: circle.data });
+    });
+    const data =
+      '# Web\n\n![a](https://open.example/a.png) ![b](https://closed.example/b.png) ![c](https://github.com/u/r/blob/main/c.png)\n\n![d](circle.png)';
+    await choose({ name: 'web.md', data }, circle);
+    await convertTo('pdf');
+    assert.match(await words('#remote'), /3 pictures on the web: open\.example, closed\.example and raw\.githubusercontent\.com/);
+    assert.deepEqual(asked, [], 'nothing is loaded before');
+    await Promise.all([page.waitForEvent('load'), page.click('#load-web')]);
+    await page.waitForSelector('#failed', { timeout: 30_000 });
+    await settled();
+    assert.deepEqual(asked.toSorted(), [
+      'https://closed.example/b.png',
+      'https://open.example/a.png',
+      'https://raw.githubusercontent.com/u/r/main/c.png',
+    ]);
+    assert.deepEqual(
+      (await files()).map(f => [f.name, f.job]),
+      [['web.md', 'done']],
+    );
+    assert.deepEqual(
+      await page.evaluate(() => [app.files[0].src.info.pictures, app.files[0].src.info.missing, app.files[0].src.info.remote]),
+      [3, [], ['https://closed.example/b.png']],
+    );
+    assert.match(await words('#failed'), /1 picture could not be loaded/);
+    // the permission is gone again, and so are the files in the browser's storage
+    const after = await page.evaluate(async () => [
+      await fetch('https://open.example/again.png').then(
+        () => 'reached',
+        () => 'blocked',
+      ),
+      await parcel.take(),
+      sessionStorage.getItem('interchange.sites'),
+    ]);
+    assert.deepEqual(after, ['blocked', undefined, null]);
+    assert.equal(asked.length, 3);
+    await give('#add-failed', [{ name: 'b.png', data: circle.data }]);
+    assert.equal(await page.locator('.needs').count(), 0);
+    await session.context.unroute(/^https:/);
+  });
+  test('leave no permission behind when the files are lost during the reload', async () => {
+    const asked = [];
+    await session.context.route(/^https:/, route => {
+      asked.push(route.request().url());
+      return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'x' });
+    });
+    await page.evaluate(() => sessionStorage.setItem('interchange.sites', '["https://open.example"]'));
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]').length === 2);
+    assert.deepEqual(await page.evaluate(() => window.allowedSites), ['https://open.example']);
+    assert.match(await words('#news'), /did not keep your files/);
+    const answer = await page.evaluate(() =>
+      fetch('https://open.example/a.png').then(
+        () => 'reached',
+        () => 'blocked',
+      ),
+    );
+    assert.equal(answer, 'blocked');
+    assert.deepEqual(asked, []);
+    await session.context.unroute(/^https:/);
   });
 });
 

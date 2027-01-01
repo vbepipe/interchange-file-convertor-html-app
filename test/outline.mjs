@@ -53,7 +53,7 @@ export function outline(model) {
           }
         }
       } else if (b.t === 'quote') {
-        add(depth, 'quotation');
+        add(depth, b.call ? `call-out ${b.call}` : 'quotation');
         walk(b.blocks, depth + 1);
       } else if (b.t === 'code') {
         add(depth, `code${b.lang ? ` ${b.lang}` : ''}`);

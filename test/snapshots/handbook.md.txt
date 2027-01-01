@@ -1,0 +1,160 @@
+md
+title: Harbour handbook
+author: Harbour Lines
+list
+  item
+    paragraph: [link=#lists: Lists]
+  item
+    paragraph: [link=#table: Table]
+  item
+    paragraph: [link=#code: Code]
+  item
+    paragraph: [link=#quotes-and-call-outs: Quotes and call-outs]
+  item
+    paragraph: [link=#diagram: Diagram]
+  item
+    paragraph: [link=#maths: Maths]
+  item
+    paragraph: [link=#html: HTML]
+    list
+      item
+        paragraph: [link=#a-heading-with-a-name: A heading with a name]
+  item
+    paragraph: [link=#notes: Notes]
+  item
+    paragraph: [link=#setext-heading: Setext heading]
+    list
+      item
+        paragraph: [link=#level-four: Level four]
+heading 1: Harbour handbook ⛴️
+paragraph: A paragraph with [b: bold], [i: italic], [b i: both], [s: struck], [code: code], [hl=#fff2a8: marked], H[sub: 2]O, x[sup: 2], [code: Ctrl]+[code: C], [u: underlined], a [link=https://example.org: link], [link=https://auto.example.org: https://auto.example.org], and ⚠️ ✅ emoji ✅. Second line of the same paragraph.[line break]After a hard break.[line break]After a backslash break. Escaped *stars* and © — entities.
+heading 2: Lists
+numbered list from 1
+  item
+    paragraph: First
+    list
+      item
+        paragraph: nested bullet
+        list
+          item
+            paragraph: deeper
+            numbered list from 1
+              item
+                paragraph: numbered deep
+    paragraph: A second paragraph in the item.
+    code js
+      | const a = 1; // in a list
+  item
+    paragraph: Second
+  item
+    paragraph: Fifth
+list
+  item, ticked
+    paragraph: Done task
+  item, not ticked
+    paragraph: Open task
+    list
+      item, not ticked
+        paragraph: Nested task
+list
+  item
+    paragraph: loose one
+  item
+    paragraph: loose two
+list
+  item
+    paragraph: [b: Term]: Definition of the term
+    paragraph: Second definition
+heading 2: Table
+table, 1 heading row, aligned - center right
+  row
+    cell: Left
+    cell (center): Centre
+    cell (right): Right
+    cell: Code
+  row
+    cell: a
+    cell (center): b
+    cell (right): 1,234.50
+    cell: `x
+  row
+    cell: [b: bold]
+    cell (center): line[line break]break
+    cell (right): 12
+    cell: a | b
+  row
+    cell: [link=https://example.org: link]
+    cell (center): ✅
+    cell (right):
+    cell: [picture image/png 120x60 "buoy"]
+heading 2: Code
+code python
+  | def greet(name: str) -> str:
+  |     """Say hello."""
+  |     return f"Hello, {name}!"  # comment
+code diff
+  | - old line
+  | + new line
+code
+  | indented code
+code json
+  | {"a": [1, 2, null], "long": "a very long line that has to wrap somewhere because it is far wider than one page of paper allows it to be, really"}
+heading 2: Quotes and call-outs
+quotation
+  paragraph: Quote line one
+  quotation
+    paragraph: nested quote
+  list
+    item
+      paragraph: list in quote
+call-out note
+  paragraph: [b color=#0969da: Note]
+  paragraph: Useful information.
+call-out warning
+  paragraph: [b color=#9a6700: Warning]
+  paragraph: Be careful with this.
+call-out tip
+  paragraph: [b color=#1a7f37: Tip]
+  paragraph: A container tip
+heading 2: Diagram
+code mermaid
+  | flowchart LR
+  |   A[Start] --> B{Ready?}
+  |   B -- yes --> C[Sail]
+  |   B -- no --> D[Wait]
+  |   D --> B
+heading 2: Maths
+paragraph: Inline [formula: E = mc^2] and [formula: \alpha_i], costs $5 and $10.
+formula: \int_0^1 x^2\,dx = \frac{1}{3}
+formula: \sum_{i=1}^n i = \frac{n(n+1)}{2}
+heading 2: HTML
+paragraph: [b: Click to open]
+paragraph: Hidden [b: content] here.
+paragraph (center): Centred text
+paragraph (center): [picture image/png 330x165 "A buoy"]
+paragraph: the timetable and [picture not loaded map.png] as Obsidian writes them.
+heading 3: A heading with a name
+paragraph: Back to [link=#own-name: it].
+table, 1 heading row
+  row
+    cell (2 rows): R
+    cell: A
+  row
+    cell: B
+heading 2: Notes
+paragraph: A note[note 1] and another[note long]. See [link=#table: Table].
+line across
+heading 2: Setext heading
+heading 4: Level four
+heading 5: Level five
+heading 6: Level six
+new page
+call-out caution
+  paragraph: [b color=#d1242f: High water]
+  paragraph: Keep [b: clear].
+paragraph: The end.
+note 1
+  paragraph: Short note.
+note long
+  paragraph: Long note with [code: code].
+  paragraph: Second paragraph.

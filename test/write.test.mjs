@@ -38,12 +38,12 @@ async function everything(source) {
   const UNTYPED = ['csv', 'tsv', 'vcf'];
   const bytesOf = f => f.bytes || utf8(f.text);
   const wordsIn = text => text.normalize('NFKC').match(/[\p{L}\p{N}]{3,}/gu) || [];
-  /** The words of a document. Formulas and descriptions of pictures are left out, since each format writes them its own way. */
+  /** The words of a document. Formulas, diagrams and descriptions of pictures are left out, since each format writes them its own way. */
   const documentWords = doc => {
     const texts = [];
     const visit = b => {
       if (b.c) texts.push(b.c.map(n => (n.t === 'text' ? n.v : ' ')).join(''));
-      else if (b.t === 'code') texts.push(b.text);
+      else if (b.t === 'code' && !b.drawing) texts.push(b.text);
     };
     eachBlock(doc.blocks, visit);
     for (const id in doc.notes) eachBlock(doc.notes[id], visit);

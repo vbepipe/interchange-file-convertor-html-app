@@ -375,6 +375,12 @@ describe('PDF', () => {
     for (const words of ['确保每一行都能正确断开而不会超出页面边界', '「かぎ括弧」も使います', 'ในย่อหน้าที่ยาวกว่าความกว้างของหน้า'])
       assert.ok(text.includes(words), words);
   });
+  test('coloured code on a shaded ground is text, not a drawing', async () => {
+    const code = Array.from({ length: 12 }, (_, i) => `const berth${i} = [${i}, "two"]; // free`).join('\n');
+    const [pdf] = await convert(page, { name: 'code.md', data: `\`\`\`js\n${code}\n\`\`\`\n` }, 'pdf');
+    const text = await convertText(page, { name: 'code.pdf', data: pdf.bytes }, 'txt');
+    assert.ok(text.includes('const berth11 = [11, "two"]; // free'), text);
+  });
   test('a title that is repeated at the top of the next page is not taken for a page header', async () => {
     const [pdf] = await convert(
       page,
